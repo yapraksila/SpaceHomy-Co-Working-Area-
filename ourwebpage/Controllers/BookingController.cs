@@ -9,11 +9,37 @@ namespace ourwebpage.Controllers
         private readonly IAvailabilityService availabilityService =
             new AvailabilityService();
 
+        private readonly IRoomService roomService =
+            new RoomService();
+
+        // List all facilities
+        [HttpGet]
+        public ActionResult Rooms()
+        {
+            var facilities = roomService.GetAllFacilities();
+
+            return View(facilities);
+        }
+
+        // Show facility details
+        [HttpGet]
+        public ActionResult Details(int id)
+        {
+            var facility = roomService.GetFacilityById(id);
+
+            if (facility == null)
+            {
+                return HttpNotFound();
+            }
+
+            return View(facility);
+        }
+
+        // Check availability
         [HttpGet]
         public JsonResult CheckAvailability(int facilityId,
             DateTime bookingDay, TimeSpan startTime, TimeSpan endTime)
         {
-            // Check availability
             bool isAvailable = availabilityService.IsAvailable(
                 facilityId, bookingDay, startTime, endTime);
 
@@ -23,11 +49,11 @@ namespace ourwebpage.Controllers
             }, JsonRequestBehavior.AllowGet);
         }
 
+        // Get booked times
         [HttpGet]
         public JsonResult GetBookedStartTimes(int facilityId,
             DateTime bookingDay)
         {
-            // Get booked times
             var bookedTimes = availabilityService.GetBookedStartTimes(
                 facilityId, bookingDay);
 

@@ -188,6 +188,7 @@
     <Compile Include="Services\ICheckoutService.cs" />
     <Compile Include="Services\INotificationService.cs" />
     <Compile Include="Services\IRoomService.cs" />
+    <Compile Include="Services\RoomService.cs" />
     <Compile Include="Startup.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -207,6 +208,8 @@
     <Content Include="Views\Profile\Index.cshtml" />
     <Content Include="Views\Admin\Statistics.cshtml" />
     <Content Include="Views\Admin\Dashboard.cshtml" />
+    <Content Include="Views\Booking\Rooms.cshtml" />
+    <Content Include="Views\Booking\Details.cshtml" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>
@@ -216,7 +219,6 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
-    <Folder Include="Views\Booking\" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Migrations\202611231329121_InitialCoworkingSchema.resx">
