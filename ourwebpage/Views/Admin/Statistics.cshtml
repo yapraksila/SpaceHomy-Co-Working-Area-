@@ -1,0 +1,147 @@
+﻿@model ourwebpage.Models.AdminStatisticsViewModel
+@using Newtonsoft.Json
+@{
+    ViewBag.Title = "Statistics";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Statistics & Analytics</h2>
+        <div>
+            <span class="badge bg-primary fs-6 me-2">Today's Occupancy Rate: @Model.OccupancyRate%</span>
+            <a href="@Url.Action("Dashboard", "Admin")" class="btn btn-outline-secondary btn-sm">&larr; Back to Dashboard</a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- 1. Monthly Revenue Chart -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Monthly Revenue (Last 6 Months - TRY)</div>
+                <div class="card-body">
+                    <canvas id="monthlyRevenueChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Room Availability Status -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Room Availability Status</div>
+                <div class="card-body d-flex flex-column justify-content-center">
+                    @if (Model.AvailableRoomsCount == 0 && Model.UnavailableRoomsCount == 0)
+                    {
+                    <p class="text-muted text-center my-4">No rooms defined yet.</p>
+                    }
+                    else
+                    {
+                    <canvas id="roomAvailabilityChart"></canvas>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Most Popular Rooms -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Most Popular Rooms (By Booking Count)</div>
+                <div class="card-body">
+                    @if (Model.PopularRoomNames == null || Model.PopularRoomNames.Count == 0)
+                    {
+                    <p class="text-muted text-center my-4">No booking data available for chart.</p>
+                    }
+                    else
+                    {
+                    <canvas id="popularRoomsChart" height="140"></canvas>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Daily Occupancy Rate -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Daily Occupancy Rate (@Model.OccupancyRate%)</div>
+                <div class="card-body d-flex justify-content-center">
+                    <div style="max-width: 260px; width: 100%;">
+                        <canvas id="occupancyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const monthLabels = @Html.Raw(JsonConvert.SerializeObject(Model.MonthLabels));
+    const monthlyRevenues = @Html.Raw(JsonConvert.SerializeObject(Model.MonthlyRevenues));
+    const popularRoomNames = @Html.Raw(JsonConvert.SerializeObject(Model.PopularRoomNames));
+    const popularRoomCounts = @Html.Raw(JsonConvert.SerializeObject(Model.PopularRoomCounts));
+    const availableRooms = @Model.AvailableRoomsCount;
+    const unavailableRooms = @Model.UnavailableRoomsCount;
+    const occupancyRate = @Model.OccupancyRate.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // 1. Monthly Revenue (Bar)
+    new Chart(document.getElementById('monthlyRevenueChart'), {
+        type: 'bar',
+        data: {
+            labels: monthLabels,
+            datasets: [{
+                label: 'Revenue (₺)',
+                data: monthlyRevenues,
+                backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+
+    // 2. Room Availability Status (Doughnut)
+    if (document.getElementById('roomAvailabilityChart')) {
+        new Chart(document.getElementById('roomAvailabilityChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Available Rooms', 'Occupied / Inactive Rooms'],
+                datasets: [{
+                    data: [availableRooms, unavailableRooms],
+                    backgroundColor: ['#198754', '#dc3545']
+                }]
+            },
+            options: { responsive: true }
+        });
+    }
+
+    // 3. Most Popular Rooms (Horizontal Bar)
+    if (document.getElementById('popularRoomsChart')) {
+        new Chart(document.getElementById('popularRoomsChart'), {
+            type: 'bar',
+            data: {
+                labels: popularRoomNames,
+                datasets: [{
+                    label: 'Booking Count',
+                    data: popularRoomCounts,
+                    backgroundColor: 'rgba(255, 159, 64, 0.7)',
+                    borderColor: 'rgba(255, 159, 64, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: { indexAxis: 'y', responsive: true, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+    }
+
+    // 4. Daily Occupancy Rate (Pie)
+    new Chart(document.getElementById('occupancyChart'), {
+        type: 'pie',
+        data: {
+            labels: ['Occupied (%)', 'Available (%)'],
+            datasets: [{
+                data: [occupancyRate, Math.max(0, 100 - occupancyRate)],
+                backgroundColor: ['#0d6efd', '#e9ecef']
+            }]
+        },
+        options: { responsive: true }
+    });
+</script>
