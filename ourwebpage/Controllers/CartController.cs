@@ -293,5 +293,166 @@ namespace ourwebpage.Controllers
                 }
             }
         }
+        // Update reservation time
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult UpdateTime(int id, TimeSpan startTime, TimeSpan endTime)
+        {
+            using (var db = new ApplicationDbContext())
+            {
+                string userId = User.Identity.GetUserId();
+
+                var user = db.Users.FirstOrDefault(u => u.Id == userId);
+
+                if (user == null)
+                {
+                    return HttpNotFound();
+                }
+
+                var role = db.Roles.FirstOrDefault(r => r.Email == user.Email);
+
+                if (role == null)
+                {
+                    return HttpNotFound();
+                }
+
+                using (var transaction = db.Database.BeginTransaction(
+                    IsolationLevel.Serializable))
+                {
+                    var item = db.CartItems.FirstOrDefault(c =>
+                        c.CartItemId == id &&
+                        c.Cart.RoleId == role.RoleId);
+
+                    if (item == null)
+                    {
+                        return HttpNotFound();
+                    }
+
+                    DateTime day = item.BookingDate.Date;
+
+                    if (!ModelState.IsValid ||
+                        day < DateTime.Today ||
+                        startTime < TimeSpan.Zero ||
+                        endTime >= TimeSpan.FromDays(1) ||
+                        endTime <= startTime ||
+                        (day == DateTime.Today &&
+                        startTime < DateTime.Now.TimeOfDay))
+                    {
+                        TempData["Error"] = "Invalid reservation time.";
+                        return RedirectToAction("Index");
+                    }
+
+                    var facility = db.Facilities.Find(item.FacilityId);
+
+                    if (facility == null ||
+                        !string.Equals(facility.Status, "Available",
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        TempData["Error"] = "Room is not available.";
+                        return RedirectToAction("Index");
+                    }
+
+                    string dayName = day.DayOfWeek.ToString();
+
+                    var operatingHours = db.OperatingHours.FirstOrDefault(o =>
+                        o.FacilityId == item.FacilityId &&
+                        o.DayOfWeek == dayName);
+
+                    if (operatingHours == null ||
+                        operatingHours.IsClosed ||
+                        !operatingHours.OpenTime.HasValue ||
+                        !operatingHours.CloseTime.HasValue ||
+                        startTime < operatingHours.OpenTime.Value ||
+                        endTime > operatingHours.CloseTime.Value)
+                    {
+                        TempData["Error"] = "Outside operating hours.";
+                        return RedirectToAction("Index");
+                    }
+
+                    bool bookingExists = db.Bookings.Any(b =>
+                        b.FacilityId == item.FacilityId &&
+                        DbFunctions.TruncateTime(b.BookingDay) == day &&
+                        b.Status != "Cancelled" &&
+                        startTime < b.EndTime &&
+                        endTime > b.StartTime);
+
+                    bool cartExists = db.CartItems.Any(c =>
+                        c.CartItemId != id &&
+                        c.FacilityId == item.FacilityId &&
+                        DbFunctions.TruncateTime(c.BookingDate) == day &&
+                        startTime < c.EndTime &&
+                        endTime > c.StartTime);
+
+                    if (bookingExists || cartExists)
+                    {
+                        TempData["Error"] = "Selected time is not available.";
+                        return RedirectToAction("Index");
+                    }
+
+                    item.StartTime = startTime;
+                    item.EndTime = endTime;
+
+                    db.SaveChanges();
+                    transaction.Commit();
+
+                    TempData["Success"] = "Reservation time updated.";
+                }
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        // Clear shopping cart
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Clear()
+        {
+            using (var db = new ApplicationDbContext())
+            {
+                string userId = User.Identity.GetUserId();
+
+                var user = db.Users.FirstOrDefault(u => u.Id == userId);
+
+                if (user == null)
+                {
+                    return HttpNotFound();
+                }
+
+                var role = db.Roles.FirstOrDefault(r => r.Email == user.Email);
+
+                if (role == null)
+                {
+                    return HttpNotFound();
+                }
+
+                using (var transaction = db.Database.BeginTransaction(
+                    IsolationLevel.Serializable))
+                {
+                    var items = db.CartItems
+                        .Where(c => c.Cart.RoleId == role.RoleId)
+                        .ToList();
+
+                    foreach (var item in items)
+                    {
+                        var amenities = db.CartItemAmenities
+                            .Where(a => a.CartItemId == item.CartItemId)
+                            .ToList();
+
+                        db.CartItemAmenities.RemoveRange(amenities);
+                    }
+
+                    db.SaveChanges();
+
+                    db.CartItems.RemoveRange(items);
+
+                    db.SaveChanges();
+                    transaction.Commit();
+                }
+
+                TempData["Success"] = "Your cart has been cleared.";
+            }
+
+            return RedirectToAction("Index");
+        }
     }
 }
