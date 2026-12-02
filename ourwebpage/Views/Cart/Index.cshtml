@@ -1,0 +1,121 @@
+﻿@model IEnumerable<ourwebpage.Models.CartItem>
+
+@{
+    ViewBag.Title = "Shopping Cart";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    decimal total = 0;
+}
+
+<div class="container" style="padding: 40px 0;">
+
+    <h2>Shopping Cart</h2>
+    <hr />
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            Your cart is empty.
+        </div>
+
+        <a href="@Url.Action("Index", "Rooms")"
+           class="btn btn-default">
+            Browse Rooms
+        </a>
+    }
+    else
+    {
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Room</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Extra Amenities</th>
+                    <th>Price</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    decimal hours = (decimal)
+                        (item.EndTime - item.StartTime).TotalHours;
+
+                    decimal roomPrice = hours * item.Facility.Price;
+
+                    decimal amenitiesPrice = item.CartItemAmenities
+                        .Sum(a => a.Amenity.ExtraPrice);
+
+                    decimal itemTotal = roomPrice + amenitiesPrice;
+
+                    total += itemTotal;
+
+                    <tr>
+                        <td>@item.Facility.Name</td>
+
+                        <td>
+                            @item.BookingDate.ToString("dd.MM.yyyy")
+                        </td>
+
+                        <td>
+                            @item.StartTime.ToString(@"hh\:mm")
+                            -
+                            @item.EndTime.ToString(@"hh\:mm")
+                        </td>
+
+                        <td>
+                            @if (item.CartItemAmenities.Any())
+                            {
+                                foreach (var amenity in item.CartItemAmenities)
+                                {
+                                    <div>
+                                        @amenity.Amenity.AmenityName
+                                        (+@amenity.Amenity.ExtraPrice.ToString("0.00") TRY)
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <span>None</span>
+                            }
+                        </td>
+
+                        <td>
+                            @itemTotal.ToString("0.00") TRY
+                        </td>
+
+                        <td>
+                            @using (Html.BeginForm("Remove", "Cart", FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@item.CartItemId" />
+
+                                <button type="submit"
+                                        class="btn btn-danger">
+                                    Remove
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div style="text-align: right;">
+            <h3>Total: @total.ToString("0.00") TRY</h3>
+
+            <a href="@Url.Action("Index", "Rooms")"
+               class="btn btn-default">
+                Continue Shopping
+            </a>
+
+            <button class="btn btn-success" disabled>
+                Proceed to Checkout
+            </button>
+        </div>
+    }
+</div>

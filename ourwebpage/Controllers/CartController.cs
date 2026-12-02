@@ -15,9 +15,90 @@ namespace ourwebpage.Controllers
         private readonly IAvailabilityService availabilityService =
             new AvailabilityService();
 
+        // Show cart items
         public ActionResult Index()
         {
-            return View();
+            using (var db = new ApplicationDbContext())
+            {
+                db.Configuration.LazyLoadingEnabled = false;
+                db.Configuration.ProxyCreationEnabled = false;
+
+                string userId = User.Identity.GetUserId();
+
+                var user = db.Users.FirstOrDefault(u => u.Id == userId);
+
+                if (user == null)
+                {
+                    return HttpNotFound();
+                }
+
+                var role = db.Roles.FirstOrDefault(r => r.Email == user.Email);
+
+                if (role == null)
+                {
+                    return HttpNotFound();
+                }
+
+                var items = db.CartItems
+                       .Include(c => c.Facility)
+                       .Where(c => c.Cart.RoleId == role.RoleId)
+                       .ToList();
+
+                foreach (var item in items)
+                {
+                    item.CartItemAmenities = db.CartItemAmenities
+                        .Include(a => a.Amenity)
+                        .Where(a => a.CartItemId == item.CartItemId)
+                        .ToList();
+
+                }
+                return View(items);
+            }
+        }
+
+        // Remove item from cart
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Remove(int id)
+        {
+            using (var db = new ApplicationDbContext())
+            {
+                string userId = User.Identity.GetUserId();
+
+                var user = db.Users.FirstOrDefault(u => u.Id == userId);
+
+                if (user == null)
+                {
+                    return HttpNotFound();
+                }
+
+                var role = db.Roles.FirstOrDefault(r => r.Email == user.Email);
+
+                if (role == null)
+                {
+                    return HttpNotFound();
+                }
+
+                var item = db.CartItems.FirstOrDefault(c =>
+                    c.CartItemId == id &&
+                    c.Cart.RoleId == role.RoleId);
+
+                if (item == null)
+                {
+                    return HttpNotFound();
+                }
+
+                var amenities = db.CartItemAmenities
+                    .Where(a => a.CartItemId == id)
+                    .ToList();
+
+                db.CartItemAmenities.RemoveRange(amenities);
+                db.CartItems.Remove(item);
+
+                db.SaveChanges();
+
+                return RedirectToAction("Index");
+            }
         }
 
         // Add reservation to cart
