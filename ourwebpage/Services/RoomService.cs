@@ -1,46 +1,73 @@
-﻿using System.Collections.Generic;
-using System.Linq;
+﻿using System;
+using System.Collections.Generic;
 using System.Data.Entity;
+using System.Linq;
 using ourwebpage.Models;
 
 namespace ourwebpage.Services
 {
     public class RoomService : IRoomService
     {
-        // Get all facilities
+        private readonly ApplicationDbContext _context;
+
+        public RoomService()
+        {
+            _context = new ApplicationDbContext();
+        }
+
+        public RoomService(ApplicationDbContext context)
+        {
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+        }
+
         public IEnumerable<Facility> GetAllFacilities()
         {
-            using (var db = new ApplicationDbContext())
-            {
-                return db.Facilities
-                    .Include(f => f.FacilityImages)
-                    .Include(f => f.Amenities)
-                    .ToList();
-            }
+            return _context.Facilities
+                .Include(f => f.FacilityImages)
+                .Include(f => f.Amenities)
+                .Where(f => f.Status == null ||
+                           (f.Status.ToLower() != "inactive" && f.Status.ToLower() != "pasif"))
+                .OrderBy(f => f.FacilityId)
+                .ToList();
         }
 
         // Get facility by ID
         public Facility GetFacilityById(int facilityId)
         {
-            using (var db = new ApplicationDbContext())
-            {
-                return db.Facilities
-                    .Include(f => f.FacilityImages)
-                    .Include(f => f.Amenities)
-                    .FirstOrDefault(f => f.FacilityId == facilityId);
-            }
+            return _context.Facilities
+                .Include(f => f.FacilityImages)
+                .Include(f => f.Amenities)
+                .FirstOrDefault(f => f.FacilityId == facilityId);
         }
 
         // Get facility amenities
         public IEnumerable<FacilityAmenity> GetAmenitiesByFacilityId(int facilityId)
         {
-            using (var db = new ApplicationDbContext())
+            var facility = _context.Facilities
+                .Include(f => f.Amenities)
+                .FirstOrDefault(f => f.FacilityId == facilityId);
+
+            if (facility == null || facility.Amenities == null)
             {
-                return db.Facilities
-                    .Where(f => f.FacilityId == facilityId)
-                    .SelectMany(f => f.Amenities)
-                    .ToList();
+                return Enumerable.Empty<FacilityAmenity>();
             }
+
+            return facility.Amenities
+                .OrderBy(a => a.AmenityName)
+                .ToList();
+        }
+
+        public IEnumerable<Facility> GetFeaturedRooms(int count = 6)
+        {
+            int takeCount = count > 0 ? count : 6;
+
+            return _context.Facilities
+                .Include(f => f.FacilityImages)
+                .Include(f => f.Amenities)
+                .Where(f => f.Status == "available")
+                .OrderByDescending(f => f.FacilityId)
+                .Take(takeCount)
+                .ToList();
         }
     }
 }
