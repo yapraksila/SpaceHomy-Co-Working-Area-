@@ -44,7 +44,7 @@ namespace ourwebpage.Services
             }
         }
 
-        // Complete checkout after successful payment
+        // Complete checkout
         public Booking ProcessCheckout(int roleId,
             string paymentMethod,
             IEnumerable<int> selectedAmenityIds = null)
@@ -193,6 +193,29 @@ namespace ourwebpage.Services
                                     AmenityId = amenity.AmenityId
                                 });
                             }
+
+                            // Create reservation notification
+                            var notification = new Notification
+                            {
+                                RoleId = roleId,
+                                Title = "Reservation Confirmed",
+
+                                Message = "Your reservation for " +
+                                    item.Facility.Name +
+                                    " on " +
+                                    item.BookingDate.ToString("dd.MM.yyyy") +
+                                    " between " +
+                                    item.StartTime.ToString(@"hh\:mm") +
+                                    " and " +
+                                    item.EndTime.ToString(@"hh\:mm") +
+                                    " has been successfully confirmed.",
+
+                                Date = DateTime.Today,
+                                Time = DateTime.Now.TimeOfDay,
+                                Status = "Unread"
+                            };
+
+                            db.Notifications.Add(notification);
 
                             // Remove cart items
                             db.CartItemAmenities.RemoveRange(amenities);

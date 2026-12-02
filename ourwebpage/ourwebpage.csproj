@@ -230,6 +230,7 @@
     <Compile Include="Services\ICheckoutService.cs" />
     <Compile Include="Services\INotificationService.cs" />
     <Compile Include="Services\IRoomService.cs" />
+    <Compile Include="Services\NotificationService.cs" />
     <Compile Include="Services\RoomService.cs" />
     <Compile Include="Startup.cs" />
     <Compile Include="Controllers\BookingController.cs" />
