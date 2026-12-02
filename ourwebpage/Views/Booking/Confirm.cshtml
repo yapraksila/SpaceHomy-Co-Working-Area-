@@ -1,0 +1,101 @@
+﻿@model IEnumerable<ourwebpage.Models.CartItem>
+
+@{
+    ViewBag.Title = "Reservation Confirmation";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    decimal total = 0;
+}
+
+<div class="container" style="padding: 40px 0;">
+
+    <h2>Reservation Confirmation</h2>
+
+    <p>Please review your reservation details before payment.</p>
+
+    <hr />
+
+    <table class="table table-bordered">
+
+        <thead>
+            <tr>
+                <th>Room</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Extra Amenities</th>
+                <th>Price</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @foreach (var item in Model)
+            {
+                decimal hours = (decimal)
+                    (item.EndTime - item.StartTime).TotalHours;
+
+                decimal roomPrice = hours * item.Facility.Price;
+
+                decimal amenitiesPrice = item.CartItemAmenities
+                    .Sum(a => a.Amenity.ExtraPrice);
+
+                decimal itemTotal = roomPrice + amenitiesPrice;
+
+                total += itemTotal;
+
+                <tr>
+                    <td>@item.Facility.Name</td>
+
+                    <td>
+                        @item.BookingDate.ToString("dd.MM.yyyy")
+                    </td>
+
+                    <td>
+                        @item.StartTime.ToString(@"hh\:mm")
+                        -
+                        @item.EndTime.ToString(@"hh\:mm")
+                    </td>
+
+                    <td>
+                        @if (item.CartItemAmenities.Any())
+                        {
+                            foreach (var amenity in item.CartItemAmenities)
+                            {
+                                <div>
+                                    @amenity.Amenity.AmenityName
+                                    (+@amenity.Amenity.ExtraPrice.ToString("0.00") TRY)
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <span>None</span>
+                        }
+                    </td>
+
+                    <td>
+                        @itemTotal.ToString("0.00") TRY
+                    </td>
+                </tr>
+            }
+
+        </tbody>
+
+    </table>
+
+    <div style="text-align: right;">
+
+        <h3>Total: @total.ToString("0.00") TRY</h3>
+
+        <a href="@Url.Action("Index", "Cart")"
+           class="btn btn-default">
+            Back to Cart
+        </a>
+
+        <button class="btn btn-success" disabled>
+            Proceed to Payment
+        </button>
+
+    </div>
+
+</div>

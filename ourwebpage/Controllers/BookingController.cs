@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Linq;
+using System.Data.Entity;
 using System.Web.Mvc;
+using Microsoft.AspNet.Identity;
 using ourwebpage.Services;
 using ourwebpage.Models;
 
@@ -129,6 +131,56 @@ namespace ourwebpage.Controllers
                     openTime = hours.OpenTime.Value.ToString(@"hh\:mm"),
                     closeTime = hours.CloseTime.Value.ToString(@"hh\:mm")
                 }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
+        // Show reservation summary
+        [Authorize]
+        [HttpGet]
+        public ActionResult Confirm()
+        {
+            using (var db = new ApplicationDbContext())
+            {
+                db.Configuration.LazyLoadingEnabled = false;
+                db.Configuration.ProxyCreationEnabled = false;
+
+                string userId = User.Identity.GetUserId();
+
+                var user = db.Users.FirstOrDefault(
+                    u => u.Id == userId);
+
+                if (user == null)
+                {
+                    return HttpNotFound();
+                }
+
+                var role = db.Roles.FirstOrDefault(
+                    r => r.Email == user.Email);
+
+                if (role == null)
+                {
+                    return HttpNotFound();
+                }
+
+                var items = db.CartItems
+                    .Include(c => c.Facility)
+                    .Where(c => c.Cart.RoleId == role.RoleId)
+                    .ToList();
+
+                if (!items.Any())
+                {
+                    return RedirectToAction("Index", "Cart");
+                }
+
+                foreach (var item in items)
+                {
+                    item.CartItemAmenities = db.CartItemAmenities
+                        .Include(a => a.Amenity)
+                        .Where(a => a.CartItemId == item.CartItemId)
+                        .ToList();
+                }
+
+                return View(items);
             }
         }
     }
