@@ -210,6 +210,7 @@
     <Content Include="Views\Admin\Dashboard.cshtml" />
     <Content Include="Views\Booking\Rooms.cshtml" />
     <Content Include="Views\Booking\Details.cshtml" />
+    <Content Include="Views\Booking\_RoomList.cshtml" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>

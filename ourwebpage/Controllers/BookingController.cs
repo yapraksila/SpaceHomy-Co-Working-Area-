@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Web.Mvc;
 using ourwebpage.Services;
 
@@ -19,6 +20,33 @@ namespace ourwebpage.Controllers
             var facilities = roomService.GetAllFacilities();
 
             return View(facilities);
+        }
+
+        // Filter facilities
+        [HttpGet]
+        public ActionResult FilterRooms(string type,
+            int? capacity, decimal? maxPrice)
+        {
+            var facilities = roomService.GetAllFacilities();
+
+            if (!string.IsNullOrEmpty(type))
+            {
+                facilities = facilities.Where(f => f.Type == type);
+            }
+
+            if (capacity.HasValue)
+            {
+                facilities = facilities.Where(
+                    f => f.Capacity >= capacity.Value);
+            }
+
+            if (maxPrice.HasValue)
+            {
+                facilities = facilities.Where(
+                    f => f.Price <= maxPrice.Value);
+            }
+
+            return PartialView("_RoomList", facilities.ToList());
         }
 
         // Show facility details

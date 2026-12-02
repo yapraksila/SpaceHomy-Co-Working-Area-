@@ -9,41 +9,57 @@
 
 <p>Choose a space for your reservation.</p>
 
-<div class="row">
-
-    @foreach (var room in Model)
+<!-- Filter form -->
+@using (Ajax.BeginForm("FilterRooms", "Booking",
+    new AjaxOptions
     {
-        <div class="col-md-4">
-            <div style="border: 1px solid #ddd; padding: 20px;
-                        margin-bottom: 20px; border-radius: 10px;">
+        HttpMethod = "GET",
+        UpdateTargetId = "roomList",
+        InsertionMode = InsertionMode.Replace
+    }))
+{
+    <div style="border: 1px solid #ddd; padding: 20px;
+                margin-bottom: 20px; border-radius: 10px;">
 
-                @if (room.FacilityImages.Any())
-                {
-                    <img src="@Url.Content(room.FacilityImages.First().ImageUrl)"
-                         style="width: 100%; height: 200px;
-                                object-fit: cover;" />
-                }
+        <h3>Filter Spaces</h3>
 
-                <h3>@room.Name</h3>
+        <label>Room Type:</label>
 
-                <p>Type: @room.Type</p>
+        <select name="type">
+            <option value="">All Types</option>
 
-                <p>Capacity: @room.Capacity people</p>
+            @foreach (var type in Model.Select(r => r.Type).Distinct())
+            {
+                <option value="@type">@type</option>
+            }
 
-                <p>Price: @room.Price @room.Currency / hour</p>
+        </select>
 
-                <p>Status: @room.Status</p>
+        <label>Minimum Capacity:</label>
 
-                <a href="@Url.Action("Details", "Booking",
-                         new { id = room.FacilityId })"
-                   class="btn btn-primary">
+        <input type="number" name="capacity"
+               min="1" placeholder="People" />
 
-                    View Details
+        <label>Maximum Price (TRY):</label>
 
-                </a>
+        <input type="number" name="maxPrice"
+               min="0" placeholder="Price" />
 
-            </div>
-        </div>
-    }
+        <button type="submit" class="btn btn-primary">
+            Filter
+        </button>
+
+        <a href="@Url.Action("Rooms", "Booking")"
+           class="btn btn-default">
+            Clear Filters
+        </a>
+
+    </div>
+}
+
+<!-- Room list -->
+<div id="roomList">
+
+    @Html.Partial("_RoomList", Model)
 
 </div>
