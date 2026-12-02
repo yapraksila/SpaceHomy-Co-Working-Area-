@@ -1,93 +1,244 @@
 ﻿@model IEnumerable<ourwebpage.Models.Facility>
+
 @{
     ViewBag.Title = "Rooms & Workspaces";
     Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var roomTypes = ViewBag.RoomTypes as IEnumerable<string>
+        ?? Enumerable.Empty<string>();
+
+    var selectedType = ViewBag.SelectedType as string ?? "";
 }
 
-<div class="container py-4">
-    <h2 class="mb-4">Workspaces & Rooms</h2>
+<link rel="stylesheet" href="@Url.Content("~/Content/rooms.css")" />
 
-    <form id="roomFilterForm" class="row g-3 mb-4 p-3 bg-light border rounded" method="get" action="@Url.Action("Index", "Rooms")">
-        <div class="col-md-3">
-            <label class="form-label">Room Type</label>
-            <select id="filterType" name="type" class="form-select">
+<div class="rooms-page">
+
+    <div class="rooms-heading">
+        <h1>Find Your Perfect Workspace</h1>
+        <p>
+            Discover inspiring spaces designed for meetings,
+            collaboration and productivity.
+        </p>
+    </div>
+
+    <form id="roomFilterForm"
+          class="rooms-filter"
+          method="get"
+          action="@Url.Action("Index", "Rooms")">
+
+        <div class="rooms-filter-field">
+
+            <label for="filterType">Room Type</label>
+
+            <select id="filterType" name="type">
+
                 <option value="">All Types</option>
-                <option value="Meeting Room" @(ViewBag.SelectedType == "Meeting Room" ? "selected" : "")>Meeting Room</option>
-                <option value="Single Desk" @(ViewBag.SelectedType == "Single Desk" ? "selected" : "")>Single Desk</option>
-                <option value="Event Hall" @(ViewBag.SelectedType == "Event Hall" ? "selected" : "")>Event Hall</option>
+
+                @foreach (var roomType in roomTypes)
+                {
+                    <option value="@roomType"
+                            selected="@(string.Equals(selectedType, roomType, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">
+                        @roomType
+                    </option>
+                }
+
             </select>
+
         </div>
-        <div class="col-md-2">
-            <label class="form-label">Min. Capacity</label>
-            <input type="number" id="filterCapacity" name="minCapacity" class="form-control" min="1" value="@(ViewBag.MinCapacity ?? "")" placeholder="e.g. 4" />
+
+        <div class="rooms-filter-field">
+
+            <label for="filterCapacity">Min. Capacity</label>
+
+            <input type="number"
+                   id="filterCapacity"
+                   name="minCapacity"
+                   min="1"
+                   value="@(ViewBag.MinCapacity ?? "")"
+                   placeholder="e.g. 4" />
+
         </div>
-        <div class="col-md-2">
-            <label class="form-label">Max. Price</label>
-            <input type="number" id="filterMaxPrice" name="maxPrice" class="form-control" min="0" step="0.01" value="@(ViewBag.MaxPrice ?? "")" placeholder="e.g. 500" />
+
+        <div class="rooms-filter-field">
+
+            <label for="filterMinPrice">Min. Price (₺)</label>
+
+            <input type="number"
+                   id="filterMinPrice"
+                   name="minPrice"
+                   min="0"
+                   step="0.01"
+                   value="@(ViewBag.MinPrice ?? "")"
+                   placeholder="e.g. 500" />
+
         </div>
-        <div class="col-md-3">
-            <label class="form-label">Search</label>
-            <input type="text" id="filterSearch" name="search" class="form-control" value="@(ViewBag.Search ?? "")" placeholder="Search by name or type..." />
+
+        <div class="rooms-filter-field">
+
+            <label for="filterMaxPrice">Max. Price (₺)</label>
+
+            <input type="number"
+                   id="filterMaxPrice"
+                   name="maxPrice"
+                   min="0"
+                   step="0.01"
+                   value="@(ViewBag.MaxPrice ?? "")"
+                   placeholder="e.g. 2500" />
+
         </div>
-        <div class="col-md-2 d-flex align-items-end gap-2">
-            <button type="submit" id="btnFilter" class="btn btn-primary w-100">Filter</button>
-            <button type="button" id="btnResetFilter" class="btn btn-outline-secondary">Reset</button>
+
+        <div class="rooms-filter-field">
+
+            <label for="filterSearch">Search</label>
+
+            <input type="text"
+                   id="filterSearch"
+                   name="search"
+                   value="@(ViewBag.Search ?? "")"
+                   placeholder="Search by name or type..." />
+
         </div>
+
+        <div class="rooms-filter-actions">
+
+            <button type="submit"
+                    id="btnFilter"
+                    class="rooms-btn">
+                Filter
+            </button>
+
+            <button type="button"
+                    id="btnResetFilter"
+                    class="rooms-btn rooms-btn-outline">
+                Reset
+            </button>
+
+        </div>
+
     </form>
 
     <div id="roomsListContainer">
         @Html.Partial("_RoomCardsPartial", Model)
     </div>
+
 </div>
 
 @section Scripts {
     <script>
         (function () {
+
             var form = document.getElementById("roomFilterForm");
             var container = document.getElementById("roomsListContainer");
             var resetBtn = document.getElementById("btnResetFilter");
+            var requestId = 0;
 
-            function runAjaxFilter() {
+            function runAjaxFilter(page) {
+
+                var minPrice =
+                    document.getElementById("filterMinPrice").value;
+
+                var maxPrice =
+                    document.getElementById("filterMaxPrice").value;
+
+                if (minPrice !== "" &&
+                    maxPrice !== "" &&
+                    Number(minPrice) > Number(maxPrice)) {
+
+                    alert("Minimum price cannot exceed maximum price.");
+                    return;
+                }
+
+                var currentRequest = ++requestId;
+
                 var params = new URLSearchParams({
                     type: document.getElementById("filterType").value,
                     minCapacity: document.getElementById("filterCapacity").value,
-                    maxPrice: document.getElementById("filterMaxPrice").value,
-                    search: document.getElementById("filterSearch").value
+                    minPrice: minPrice,
+                    maxPrice: maxPrice,
+                    search: document.getElementById("filterSearch").value,
+                    page: page || 1
                 });
 
                 fetch("@Url.Action("Filter", "Rooms")?" + params.toString(), {
-                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
                 })
                     .then(function (response) {
+
+                        if (response.redirected) {
+                            window.location.href = response.url;
+                            throw new Error("Redirected.");
+                        }
+
                         if (!response.ok) {
                             throw new Error("Filter request failed.");
                         }
+
                         return response.text();
+
                     })
                     .then(function (html) {
-                        container.innerHTML = html;
+
+                        if (currentRequest === requestId) {
+                            container.innerHTML = html;
+                        }
+
                     })
                     .catch(function (err) {
-                        console.error(err);
+
+                        if (err.message === "Redirected.") {
+                            return;
+                        }
+
+                        if (currentRequest === requestId) {
+                            console.error(err);
+                            window.location.href =
+                                form.action + "?" + params.toString();
+                        }
+
                     });
             }
 
-            if (form) {
-                form.addEventListener("submit", function (e) {
-                    e.preventDefault();
-                    runAjaxFilter();
-                });
-            }
+            form.addEventListener("submit", function (e) {
 
-            if (resetBtn) {
-                resetBtn.addEventListener("click", function () {
-                    document.getElementById("filterType").value = "";
-                    document.getElementById("filterCapacity").value = "";
-                    document.getElementById("filterMaxPrice").value = "";
-                    document.getElementById("filterSearch").value = "";
-                    runAjaxFilter();
-                });
-            }
+                e.preventDefault();
+                runAjaxFilter(1);
+
+            });
+
+            resetBtn.addEventListener("click", function () {
+
+                document.getElementById("filterType").value = "";
+                document.getElementById("filterCapacity").value = "";
+                document.getElementById("filterMinPrice").value = "";
+                document.getElementById("filterMaxPrice").value = "";
+                document.getElementById("filterSearch").value = "";
+
+                runAjaxFilter(1);
+
+            });
+
+            container.addEventListener("click", function (e) {
+
+                var button = e.target.closest("[data-page]");
+
+                if (!button || button.disabled) {
+                    return;
+                }
+
+                e.preventDefault();
+
+                var page = parseInt(
+                    button.getAttribute("data-page"), 10);
+
+                if (page > 0) {
+                    runAjaxFilter(page);
+                }
+
+            });
+
         })();
     </script>
 }

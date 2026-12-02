@@ -123,7 +123,9 @@
     <Reference Include="System.EnterpriseServices" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Content\admin-rooms.css" />
     <Content Include="Content\contact.css" />
+    <Content Include="Content\rooms.css" />
     <Content Include="Content\Site.css" />
     <Content Include="Content\stylef.css" />
     <Content Include="Global.asax" />

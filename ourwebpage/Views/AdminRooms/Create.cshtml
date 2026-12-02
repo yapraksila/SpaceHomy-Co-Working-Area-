@@ -1,11 +1,13 @@
 ﻿@model ourwebpage.Models.Facility
 @{
     ViewBag.Title = "Admin - Add New Room";
-    Layout = "~/Views/Shared/_Layout.cshtml";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
     var allAmenities = ViewBag.AllAmenities as IEnumerable<ourwebpage.Models.FacilityAmenity> ?? Enumerable.Empty<ourwebpage.Models.FacilityAmenity>();
 }
 
-<div class="container py-4">
+<link rel="stylesheet" href="@Url.Content("~/Content/admin-rooms.css")" />
+
+<div class="admin-rooms-page">
     <h2 class="mb-4">Add New Room</h2>
 
     @using (Html.BeginForm("Create", "AdminRooms", FormMethod.Post, new { enctype = "multipart/form-data" }))

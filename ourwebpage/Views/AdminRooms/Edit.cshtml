@@ -1,14 +1,16 @@
 ﻿@model ourwebpage.Models.Facility
 @{
     ViewBag.Title = "Admin - Edit Room";
-    Layout = "~/Views/Shared/_Layout.cshtml";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
     var allAmenities = ViewBag.AllAmenities as IEnumerable<ourwebpage.Models.FacilityAmenity> ?? Enumerable.Empty<ourwebpage.Models.FacilityAmenity>();
     var selectedIds = ViewBag.SelectedAmenityIds as IEnumerable<int> ?? Enumerable.Empty<int>();
     var selectedSet = new HashSet<int>(selectedIds);
     var images = Model.FacilityImages != null ? Model.FacilityImages.ToList() : new List<ourwebpage.Models.FacilityImage>();
 }
 
-<div class="container py-4">
+<link rel="stylesheet" href="@Url.Content("~/Content/admin-rooms.css")" />
+
+<div class="admin-rooms-page">
     <h2 class="mb-4">Edit Room — @Model.Name</h2>
 
     @using (Html.BeginForm("Edit", "AdminRooms", FormMethod.Post, new { enctype = "multipart/form-data" }))

@@ -5,9 +5,11 @@ using ourwebpage.Services;
 
 namespace ourwebpage.Controllers
 {
+    [Authorize]
     public class RoomsController : Controller
     {
         private readonly IRoomService _roomService;
+        private const int PageSize = 6;
 
         public RoomsController()
         {
@@ -16,90 +18,109 @@ namespace ourwebpage.Controllers
 
         public RoomsController(IRoomService roomService)
         {
-            _roomService = roomService ?? throw new ArgumentNullException(nameof(roomService));
+            _roomService = roomService ??
+                throw new ArgumentNullException(nameof(roomService));
         }
 
-        public ActionResult Index(string type = null, int? minCapacity = null, decimal? maxPrice = null, string search = null)
+        public ActionResult Index(
+            string type = null,
+            int? minCapacity = null,
+            decimal? minPrice = null,
+            decimal? maxPrice = null,
+            string search = null,
+            int page = 1)
         {
-            var rooms = _roomService.GetAllFacilities().AsQueryable();
+            ViewBag.RoomTypes = _roomService.GetAllFacilities()
+                .Where(r => !string.IsNullOrWhiteSpace(r.Type))
+                .Select(r => r.Type)
+                .Distinct()
+                .OrderBy(t => t)
+                .ToList();
 
-            if (!string.IsNullOrWhiteSpace(type) && !type.Equals("all", StringComparison.OrdinalIgnoreCase))
-            {
-                string typeLower = type.Trim().ToLower();
-                rooms = rooms.Where(r => r.Type != null && r.Type.ToLower().Contains(typeLower));
-            }
-
-            if (minCapacity.HasValue && minCapacity.Value > 0)
-            {
-                rooms = rooms.Where(r => r.Capacity >= minCapacity.Value);
-            }
-
-            if (maxPrice.HasValue && maxPrice.Value > 0)
-            {
-                rooms = rooms.Where(r => r.Price <= maxPrice.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                string term = search.Trim().ToLower();
-                rooms = rooms.Where(r =>
-                    (r.Name != null && r.Name.ToLower().Contains(term)) ||
-                    (r.Type != null && r.Type.ToLower().Contains(term)));
-            }
-
-            ViewBag.SelectedType = type;
-            ViewBag.MinCapacity = minCapacity;
-            ViewBag.MaxPrice = maxPrice;
-            ViewBag.Search = search;
-
-            return View(rooms.ToList());
+            return LoadRooms(
+                type, minCapacity, minPrice,
+                maxPrice, search, page, false);
         }
 
         public ActionResult MeetingRooms()
         {
-            return RedirectToAction("Index", new { type = "Meeting Room" });
+            return RedirectToAction("Index",
+                new { type = "Meeting Room" });
         }
 
         public ActionResult SingleDesks()
         {
-            return RedirectToAction("Index", new { type = "Single Desk" });
+            return RedirectToAction("Index",
+                new { type = "Single Desk" });
         }
 
         public ActionResult EventHalls()
         {
-            return RedirectToAction("Index", new { type = "Event Hall" });
+            return RedirectToAction("Index",
+                new { type = "Event Hall" });
         }
 
         [HttpGet]
-        public ActionResult Filter(string type = null, int? minCapacity = null, decimal? maxPrice = null, string search = null)
+        public ActionResult Filter(
+            string type = null,
+            int? minCapacity = null,
+            decimal? minPrice = null,
+            decimal? maxPrice = null,
+            string search = null,
+            int page = 1)
         {
-            var rooms = _roomService.GetAllFacilities().AsQueryable();
+            return LoadRooms(
+                type, minCapacity, minPrice,
+                maxPrice, search, page, true);
+        }
 
-            if (!string.IsNullOrWhiteSpace(type) && !type.Equals("all", StringComparison.OrdinalIgnoreCase))
+        private ActionResult LoadRooms(
+            string type,
+            int? minCapacity,
+            decimal? minPrice,
+            decimal? maxPrice,
+            string search,
+            int page,
+            bool partial)
+        {
+            var rooms = _roomService.FilterRooms(
+                type,
+                minCapacity,
+                minPrice,
+                maxPrice,
+                search).ToList();
+
+            int totalRooms = rooms.Count;
+
+            int totalPages = (int)Math.Ceiling(
+                (double)totalRooms / PageSize);
+
+            page = Math.Max(1,
+                Math.Min(page, Math.Max(1, totalPages)));
+
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalRooms = totalRooms;
+            ViewBag.PageSize = PageSize;
+
+            ViewBag.SelectedType = type;
+            ViewBag.MinCapacity = minCapacity;
+            ViewBag.MinPrice = minPrice;
+            ViewBag.MaxPrice = maxPrice;
+            ViewBag.Search = search;
+
+            var pagedRooms = rooms
+                .OrderBy(r => r.FacilityId)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
+                .ToList();
+
+            if (partial)
             {
-                string typeLower = type.Trim().ToLower();
-                rooms = rooms.Where(r => r.Type != null && r.Type.ToLower().Contains(typeLower));
+                return PartialView("_RoomCardsPartial", pagedRooms);
             }
 
-            if (minCapacity.HasValue && minCapacity.Value > 0)
-            {
-                rooms = rooms.Where(r => r.Capacity >= minCapacity.Value);
-            }
-
-            if (maxPrice.HasValue && maxPrice.Value > 0)
-            {
-                rooms = rooms.Where(r => r.Price <= maxPrice.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                string term = search.Trim().ToLower();
-                rooms = rooms.Where(r =>
-                    (r.Name != null && r.Name.ToLower().Contains(term)) ||
-                    (r.Type != null && r.Type.ToLower().Contains(term)));
-            }
-
-            return PartialView("_RoomCardsPartial", rooms.ToList());
+            return View("Index", pagedRooms);
         }
 
         public ActionResult Details(int? id)
@@ -110,12 +131,15 @@ namespace ourwebpage.Controllers
             }
 
             var room = _roomService.GetFacilityById(id.Value);
+
             if (room == null)
             {
                 return HttpNotFound();
             }
 
-            ViewBag.Amenities = _roomService.GetAmenitiesByFacilityId(id.Value);
+            ViewBag.Amenities =
+                _roomService.GetAmenitiesByFacilityId(id.Value);
+
             return View(room);
         }
     }
