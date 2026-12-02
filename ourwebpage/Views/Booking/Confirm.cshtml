@@ -15,6 +15,13 @@
 
     <hr />
 
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
     <table class="table table-bordered">
 
         <thead>
@@ -92,9 +99,22 @@
             Back to Cart
         </a>
 
-        <button class="btn btn-success" disabled>
-            Proceed to Payment
-        </button>
+        @using (Html.BeginForm("Checkout", "Booking",
+            FormMethod.Post,
+            new { style = "display: inline-block;" }))
+        {
+            @Html.AntiForgeryToken()
+
+            <button type="submit"
+                    class="btn btn-success"
+                    onclick="return confirm('Confirm simulated payment?');">
+                Proceed to Payment
+            </button>
+        }
+
+        <p style="margin-top: 10px; color: gray;">
+            This is a simulated payment. No real payment will be charged.
+        </p>
 
     </div>
 

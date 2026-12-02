@@ -118,7 +118,27 @@ namespace ourwebpage.Controllers
             {
                 return new HttpUnauthorizedResult();
             }
+            // Check reservation status
+            if (booking.Status != "Confirmed" &&
+                booking.Status != "Pending")
+            {
+                TempData["ErrorMessage"] =
+                    "This reservation cannot be cancelled.";
 
+                return RedirectToAction("Index");
+            }
+
+            // Check cancellation time
+            DateTime bookingStart =
+                booking.BookingDay.Date + booking.StartTime;
+
+            if (bookingStart < DateTime.Now.AddHours(24))
+            {
+                TempData["ErrorMessage"] =
+                    "Reservations must be cancelled at least 24 hours before the start time.";
+
+                return RedirectToAction("Index");
+            }
             booking.Status = "Cancelled";
             db.Entry(booking).State = EntityState.Modified;
             await db.SaveChangesAsync();
