@@ -1,4 +1,5 @@
-﻿@model IEnumerable<ourwebpage.Models.CartItem>
+﻿
+@model IEnumerable<ourwebpage.Models.CartItem>
 
 @{
     ViewBag.Title = "Reservation Confirmation";
@@ -7,29 +8,260 @@
     decimal total = 0;
 }
 
-<div class="container" style="padding: 40px 0;">
+<style>
+    .confirmation-page {
+        background-color: #f5f2e9;
+        min-height: 75vh;
+        padding: 60px 20px;
+        color: #29271f;
+    }
 
-    <h2>Reservation Confirmation</h2>
+    .confirmation-container {
+        max-width: 1100px;
+        margin: 0 auto;
+    }
 
-    <p>Please review your reservation details before payment.</p>
+    .confirmation-header {
+        margin-bottom: 30px;
+    }
 
-    <hr />
+        .confirmation-header h2 {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
 
-    <table class="table table-bordered">
+        .confirmation-header p {
+            color: #777367;
+            font-size: 15px;
+        }
 
-        <thead>
-            <tr>
-                <th>Room</th>
-                <th>Date</th>
-                <th>Time</th>
-                <th>Extra Amenities</th>
-                <th>Price</th>
-            </tr>
-        </thead>
+    .confirmation-card {
+        background-color: #fcfbf6;
+        border: 1px solid #ded9cc;
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 22px;
+    }
 
-        <tbody>
+    .confirmation-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        border-bottom: 1px solid #ded9cc;
+        padding-bottom: 18px;
+        margin-bottom: 20px;
+    }
 
-            @foreach (var item in Model)
+    .confirmation-room-name {
+        font-size: 23px;
+        font-weight: bold;
+        margin: 0 0 5px;
+    }
+
+    .confirmation-room-type {
+        color: #777367;
+        margin: 0;
+    }
+
+    .confirmation-price {
+        color: #65743b;
+        font-size: 24px;
+        font-weight: bold;
+    }
+
+    .confirmation-details {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.4fr;
+        gap: 25px;
+    }
+
+    .confirmation-label {
+        display: block;
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 0.5px;
+        color: #777367;
+        margin-bottom: 12px;
+    }
+
+    .confirmation-details p {
+        margin-bottom: 8px;
+    }
+
+    .confirmation-amenity {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        background-color: #f5f2e9;
+        border-radius: 5px;
+        padding: 10px 12px;
+        margin-bottom: 7px;
+    }
+
+    .confirmation-summary {
+        background-color: #f3e49a;
+        border-radius: 12px;
+        padding: 25px;
+        margin-top: 30px;
+    }
+
+        .confirmation-summary h3 {
+            font-size: 23px;
+            font-weight: bold;
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+
+    .confirmation-summary-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 10px 0;
+    }
+
+    .confirmation-total {
+        border-top: 1px solid #d8c77d;
+        margin-top: 12px;
+        padding-top: 20px;
+        font-size: 24px;
+        font-weight: bold;
+    }
+
+    .confirmation-payment-note {
+        background-color: #fcfbf6;
+        border: 1px solid #ded9cc;
+        border-radius: 10px;
+        padding: 20px;
+        margin-top: 22px;
+    }
+
+        .confirmation-payment-note h4 {
+            color: #65743b;
+            font-weight: bold;
+            margin-top: 0;
+            margin-bottom: 8px;
+        }
+
+        .confirmation-payment-note p {
+            color: #777367;
+            margin-bottom: 0;
+        }
+
+    .confirmation-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-top: 25px;
+    }
+
+    .confirmation-back-button {
+        display: inline-block;
+        background-color: transparent;
+        color: #654832;
+        border: 1px solid #654832;
+        border-radius: 6px;
+        padding: 12px 24px;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+        .confirmation-back-button:hover {
+            background-color: #654832;
+            color: white;
+            text-decoration: none;
+        }
+
+    .confirmation-payment-button {
+        background-color: #65743b;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 13px 25px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+        .confirmation-payment-button:hover {
+            background-color: #53602f;
+            color: white;
+        }
+
+    .confirmation-empty {
+        background-color: #fcfbf6;
+        border: 1px solid #ded9cc;
+        border-radius: 12px;
+        padding: 50px 20px;
+        text-align: center;
+    }
+
+    @@media (max-width: 768px) {
+        .confirmation-details {
+            grid-template-columns: 1fr;
+        }
+
+        .confirmation-page {
+            padding: 30px 15px;
+        }
+
+        .confirmation-card-header {
+            flex-wrap: wrap;
+        }
+
+        .confirmation-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .confirmation-back-button,
+        .confirmation-payment-button {
+            width: 100%;
+            text-align: center;
+        }
+    }
+</style>
+
+<div class="confirmation-page">
+
+    <div class="confirmation-container">
+
+        <div class="confirmation-header">
+            <h2>Reservation Confirmation</h2>
+            <p>
+                Please review your reservation details before payment.
+            </p>
+        </div>
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger">
+                @TempData["ErrorMessage"]
+            </div>
+        }
+
+        @if (!Model.Any())
+        {
+            <div class="confirmation-empty">
+
+                <h3>Your cart is empty</h3>
+
+                <p>
+                    Please add a reservation before proceeding to payment.
+                </p>
+
+                <a href="@Url.Action("Index", "Rooms")"
+                   class="confirmation-back-button">
+                    Browse Rooms
+                </a>
+
+            </div>
+        }
+        else
+        {
+            foreach (var item in Model)
             {
                 decimal hours = (decimal)
                     (item.EndTime - item.StartTime).TotalHours;
@@ -43,58 +275,175 @@
 
                 total += itemTotal;
 
-                <tr>
-                    <td>@item.Facility.Name</td>
+                <div class="confirmation-card">
 
-                    <td>
-                        @item.BookingDate.ToString("dd.MM.yyyy")
-                    </td>
+                    <div class="confirmation-card-header">
 
-                    <td>
-                        @item.StartTime.ToString(@"hh\:mm")
-                        -
-                        @item.EndTime.ToString(@"hh\:mm")
-                    </td>
+                        <div>
+                            <h3 class="confirmation-room-name">
+                                @item.Facility.Name
+                            </h3>
 
-                    <td>
-                        @if (item.CartItemAmenities.Any())
-                        {
-                            foreach (var amenity in item.CartItemAmenities)
+                            <p class="confirmation-room-type">
+                                @item.Facility.Type
+                            </p>
+                        </div>
+
+                        <div class="confirmation-price">
+                            @itemTotal.ToString("0.00") TRY
+                        </div>
+
+                    </div>
+
+                    <div class="confirmation-details">
+
+                        <div>
+
+                            <span class="confirmation-label">
+                                RESERVATION DATE
+                            </span>
+
+                            <p>
+                                <strong>
+                                    @item.BookingDate.ToString("dd.MM.yyyy")
+                                </strong>
+                            </p>
+
+                            <p>
+                                Duration: @hours.ToString("0.##") hours
+                            </p>
+
+                            <p>
+                                @item.Facility.Price.ToString("0.00") TRY / hour
+                            </p>
+
+                        </div>
+
+                        <div>
+
+                            <span class="confirmation-label">
+                                RESERVATION TIME
+                            </span>
+
+                            <p>
+                                <strong>
+                                    @item.StartTime.ToString(@"hh\:mm")
+                                    -
+                                    @item.EndTime.ToString(@"hh\:mm")
+                                </strong>
+                            </p>
+
+                            <p>
+                                Room price:
+                                @roomPrice.ToString("0.00") TRY
+                            </p>
+
+                        </div>
+
+                        <div>
+
+                            <span class="confirmation-label">
+                                EXTRA AMENITIES
+                            </span>
+
+                            @if (item.CartItemAmenities.Any())
                             {
-                                <div>
-                                    @amenity.Amenity.AmenityName
-                                    (+@amenity.Amenity.ExtraPrice.ToString("0.00") TRY)
-                                </div>
-                            }
-                        }
-                        else
-                        {
-                            <span>None</span>
-                        }
-                    </td>
+                                foreach (var amenity in item.CartItemAmenities)
+                                {
+                                    <div class="confirmation-amenity">
 
-                    <td>
-                        @itemTotal.ToString("0.00") TRY
-                    </td>
-                </tr>
+                                        <span>
+                                            @amenity.Amenity.AmenityName
+                                        </span>
+
+                                        <span>
+                                            +@amenity.Amenity.ExtraPrice.ToString("0.00") TRY
+                                        </span>
+
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <p>No extra amenities selected.</p>
+                            }
+
+                        </div>
+
+                    </div>
+
+                </div>
             }
 
-        </tbody>
+            <div class="confirmation-summary">
 
-    </table>
+                <h3>Payment Summary</h3>
 
-    <div style="text-align: right;">
+                <div class="confirmation-summary-row">
 
-        <h3>Total: @total.ToString("0.00") TRY</h3>
+                    <span>Number of reservations</span>
 
-        <a href="@Url.Action("Index", "Cart")"
-           class="btn btn-default">
-            Back to Cart
-        </a>
+                    <strong>@Model.Count()</strong>
 
-        <button class="btn btn-success" disabled>
-            Proceed to Payment
-        </button>
+                </div>
+
+                <div class="confirmation-summary-row">
+
+                    <span>Subtotal</span>
+
+                    <strong>
+                        @total.ToString("0.00") TRY
+                    </strong>
+
+                </div>
+
+                <div class="confirmation-summary-row confirmation-total">
+
+                    <span>Total</span>
+
+                    <span>
+                        @total.ToString("0.00") TRY
+                    </span>
+
+                </div>
+
+            </div>
+
+            <div class="confirmation-payment-note">
+
+                <h4>Simulated Payment</h4>
+
+                <p>
+                    This is a simulated payment.
+                    No real payment will be charged.
+                </p>
+
+            </div>
+
+            <div class="confirmation-actions">
+
+                <a href="@Url.Action("Index", "Cart")"
+                   class="confirmation-back-button">
+                    Back to Cart
+                </a>
+
+                @using (Html.BeginForm("Checkout", "Booking",
+                    FormMethod.Post,
+                    new { style = "margin: 0;" }))
+                {
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit"
+                            class="confirmation-payment-button"
+                            onclick="return confirm('Confirm simulated payment?');">
+
+                        Proceed to Payment
+
+                    </button>
+                }
+
+            </div>
+        }
 
     </div>
 

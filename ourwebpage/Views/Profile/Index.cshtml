@@ -449,6 +449,10 @@
                     System.DateTime scheduledStart = booking.BookingDay.Date + booking.StartTime;
                     System.DateTime earliestCheckIn = scheduledStart.AddMinutes(-5);
                     bool canCheckInNow = System.DateTime.Now >= earliestCheckIn;
+                    bool canCancel =
+                    (booking.Status == "Confirmed" ||
+                    booking.Status == "Pending") &&
+                    scheduledStart >= System.DateTime.Now.AddHours(24);
 
                     <div class="reservation-card">
                         <div class="reservation-grid">
@@ -491,11 +495,26 @@
                                             </button>
                                         }
 
-                                        using (Html.BeginForm("CancelBooking", "Profile", FormMethod.Post, new { onsubmit = "return confirm('Are you sure you want to cancel this reservation?');" }))
+                                        if (canCancel)
                                         {
-                                            @Html.AntiForgeryToken()
-                                            @Html.Hidden("id", booking.BookingId)
-                                            <button type="submit" class="btn btn-brown">Cancel</button>
+                                            using (Html.BeginForm("CancelBooking", "Profile", FormMethod.Post, new { onsubmit = "return confirm('Are you sure you want to cancel this reservation?');" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                @Html.Hidden("id", booking.BookingId)
+
+                                                <button type="submit" class="btn btn-brown">
+                                                    Cancel
+                                                </button>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-brown"
+                                                    disabled
+                                                    title="Reservations must be cancelled at least 24 hours before the start time.">
+                                                Cancel
+                                            </button>
                                         }
                                     }
                                     else if (hasCheckedIn && !hasCheckedOut)
