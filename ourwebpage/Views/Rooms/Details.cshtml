@@ -1,0 +1,97 @@
+﻿@model ourwebpage.Models.Facility
+@{
+    ViewBag.Title = Model.Name;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var images = Model.FacilityImages != null ? Model.FacilityImages.ToList() : new List<ourwebpage.Models.FacilityImage>();
+    var amenities = ViewBag.Amenities as IEnumerable<ourwebpage.Models.FacilityAmenity> ?? Model.Amenities;
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Rooms")">Rooms</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Left Column: Image Gallery & Room Info -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm mb-4">
+                @if (images.Any())
+                {
+                    <img id="mainRoomImage" src="@Url.Content(images.First().ImageUrl)" class="card-img-top" alt="@Model.Name" style="height: 360px; object-fit: cover;" />
+                    if (images.Count > 1)
+                    {
+                        <div class="card-body d-flex flex-wrap gap-2">
+                            @foreach (var img in images)
+                            {
+                                <img src="@Url.Content(img.ImageUrl)"
+                                     alt="@Model.Name"
+                                     class="img-thumbnail room-thumb"
+                                     style="width: 90px; height: 65px; object-fit: cover; cursor: pointer;"
+                                     onclick="document.getElementById('mainRoomImage').src = this.src;" />
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    <img src="@Url.Content("/Content/images/room-placeholder.jpg")" class="card-img-top" alt="@Model.Name" style="height: 360px; object-fit: cover;" />
+                }
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h3 class="mb-0">@Model.Name</h3>
+                        <span class="badge bg-primary fs-6">@Model.Type</span>
+                    </div>
+
+                    <p class="text-muted mb-3">
+                        Capacity: <strong>@Model.Capacity people</strong> ·
+                        Status: <strong>@(Model.Status == "available" ? "Available" : "Inactive")</strong> ·
+                        Hourly Rate: <strong>@Model.Price.ToString("0.##") @Model.Currency</strong>
+                    </p>
+
+                    <hr />
+
+                    <h5>Amenities & Equipment</h5>
+                    @if (amenities != null && amenities.Any())
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var item in amenities)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                    <span>@item.AmenityName</span>
+                                    <span class="badge bg-light text-dark border">
+                                        @(item.ExtraPrice > 0 ? "+" + item.ExtraPrice.ToString("0.##") + " " + item.Currency : "Included")
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">No additional amenities listed for this room.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Reserved Placeholder for Person 3's BookingPanel -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold">
+                    Book This Room
+                </div>
+                <div class="card-body">
+                    @* Person 3's _BookingPanel partial will be rendered here *@
+                    <div class="alert alert-secondary mb-0">
+                        Date and time selection panel will be enabled soon.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

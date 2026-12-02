@@ -1,0 +1,93 @@
+﻿@model IEnumerable<ourwebpage.Models.Facility>
+@{
+    ViewBag.Title = "Rooms & Workspaces";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container py-4">
+    <h2 class="mb-4">Workspaces & Rooms</h2>
+
+    <form id="roomFilterForm" class="row g-3 mb-4 p-3 bg-light border rounded" method="get" action="@Url.Action("Index", "Rooms")">
+        <div class="col-md-3">
+            <label class="form-label">Room Type</label>
+            <select id="filterType" name="type" class="form-select">
+                <option value="">All Types</option>
+                <option value="Meeting Room" @(ViewBag.SelectedType == "Meeting Room" ? "selected" : "")>Meeting Room</option>
+                <option value="Single Desk" @(ViewBag.SelectedType == "Single Desk" ? "selected" : "")>Single Desk</option>
+                <option value="Event Hall" @(ViewBag.SelectedType == "Event Hall" ? "selected" : "")>Event Hall</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Min. Capacity</label>
+            <input type="number" id="filterCapacity" name="minCapacity" class="form-control" min="1" value="@(ViewBag.MinCapacity ?? "")" placeholder="e.g. 4" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Max. Price</label>
+            <input type="number" id="filterMaxPrice" name="maxPrice" class="form-control" min="0" step="0.01" value="@(ViewBag.MaxPrice ?? "")" placeholder="e.g. 500" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Search</label>
+            <input type="text" id="filterSearch" name="search" class="form-control" value="@(ViewBag.Search ?? "")" placeholder="Search by name or type..." />
+        </div>
+        <div class="col-md-2 d-flex align-items-end gap-2">
+            <button type="submit" id="btnFilter" class="btn btn-primary w-100">Filter</button>
+            <button type="button" id="btnResetFilter" class="btn btn-outline-secondary">Reset</button>
+        </div>
+    </form>
+
+    <div id="roomsListContainer">
+        @Html.Partial("_RoomCardsPartial", Model)
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var form = document.getElementById("roomFilterForm");
+            var container = document.getElementById("roomsListContainer");
+            var resetBtn = document.getElementById("btnResetFilter");
+
+            function runAjaxFilter() {
+                var params = new URLSearchParams({
+                    type: document.getElementById("filterType").value,
+                    minCapacity: document.getElementById("filterCapacity").value,
+                    maxPrice: document.getElementById("filterMaxPrice").value,
+                    search: document.getElementById("filterSearch").value
+                });
+
+                fetch("@Url.Action("Filter", "Rooms")?" + params.toString(), {
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                })
+                    .then(function (response) {
+                        if (!response.ok) {
+                            throw new Error("Filter request failed.");
+                        }
+                        return response.text();
+                    })
+                    .then(function (html) {
+                        container.innerHTML = html;
+                    })
+                    .catch(function (err) {
+                        console.error(err);
+                    });
+            }
+
+            if (form) {
+                form.addEventListener("submit", function (e) {
+                    e.preventDefault();
+                    runAjaxFilter();
+                });
+            }
+
+            if (resetBtn) {
+                resetBtn.addEventListener("click", function () {
+                    document.getElementById("filterType").value = "";
+                    document.getElementById("filterCapacity").value = "";
+                    document.getElementById("filterMaxPrice").value = "";
+                    document.getElementById("filterSearch").value = "";
+                    runAjaxFilter();
+                });
+            }
+        })();
+    </script>
+}
