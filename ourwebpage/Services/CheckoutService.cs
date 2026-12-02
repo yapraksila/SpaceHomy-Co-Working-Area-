@@ -45,9 +45,9 @@ namespace ourwebpage.Services
         }
 
         // Complete checkout
-        public Booking ProcessCheckout(int roleId,
-            string paymentMethod,
-            IEnumerable<int> selectedAmenityIds = null)
+        // The payment is created by PaymentController before this is called.
+        // Here only the reservations are created and linked to that payment.
+        public Booking ProcessCheckout(int roleId, int paymentId)
         {
             using (var db = new ApplicationDbContext())
             {
@@ -56,9 +56,15 @@ namespace ourwebpage.Services
                 {
                     try
                     {
-                        if (string.IsNullOrWhiteSpace(paymentMethod))
+                        // Only a paid payment of this user can create bookings
+                        bool paymentOk = db.Payments.Any(p =>
+                            p.PaymentId == paymentId &&
+                            p.RoleId == roleId &&
+                            p.Status == "Paid");
+
+                        if (!paymentOk)
                         {
-                            throw new Exception("Invalid payment method.");
+                            throw new Exception("Invalid payment.");
                         }
 
                         var items = db.CartItems
@@ -70,8 +76,6 @@ namespace ourwebpage.Services
                         {
                             throw new Exception("Your cart is empty.");
                         }
-
-                        decimal total = 0;
 
                         // Check reservations
                         foreach (var item in items)
@@ -128,33 +132,7 @@ namespace ourwebpage.Services
                                     "Selected time is not available.");
                             }
 
-                            decimal duration = (decimal)
-                                (item.EndTime - item.StartTime).TotalHours;
-
-                            var amenities = db.CartItemAmenities
-                                .Include(a => a.Amenity)
-                                .Where(a => a.CartItemId == item.CartItemId)
-                                .ToList();
-
-                            total += duration * item.Facility.Price;
-
-                            total += amenities.Sum(
-                                a => a.Amenity.ExtraPrice);
                         }
-
-                        // Create payment record
-                        var payment = new Payment
-                        {
-                            RoleId = roleId,
-                            Amount = total,
-                            Currency = "TRY",
-                            PaymentMethod = paymentMethod,
-                            Status = "Paid",
-                            CreatedAt = DateTime.Now
-                        };
-
-                        db.Payments.Add(payment);
-                        db.SaveChanges();
 
                         Booking firstBooking = null;
 
@@ -165,7 +143,7 @@ namespace ourwebpage.Services
                             {
                                 RoleId = roleId,
                                 FacilityId = item.FacilityId,
-                                PaymentId = payment.PaymentId,
+                                PaymentId = paymentId,
                                 BookingDay = item.BookingDate,
                                 StartTime = item.StartTime,
                                 EndTime = item.EndTime,

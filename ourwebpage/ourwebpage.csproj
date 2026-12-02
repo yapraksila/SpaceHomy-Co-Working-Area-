@@ -207,6 +207,7 @@
     <Compile Include="Migrations\Configuration.cs" />
     <Compile Include="Models\AccountViewModels.cs" />
     <Compile Include="Models\AdminViewModels.cs" />
+    <Compile Include="Models\PaymentViewModels.cs" />
     <Compile Include="Models\ApplicationDbContext.cs" />
     <Compile Include="Models\Booking.cs" />
     <Compile Include="Models\BookingAmenities.cs" />
@@ -234,6 +235,7 @@
     <Compile Include="Services\RoomService.cs" />
     <Compile Include="Startup.cs" />
     <Compile Include="Controllers\BookingController.cs" />
+    <Compile Include="Controllers\PaymentController.cs" />
     <Compile Include="Controllers\CartController.cs" />
     <Compile Include="Controllers\AdminRoomsController.cs" />
     <Compile Include="Controllers\RoomsController.cs" />
@@ -260,6 +262,10 @@
     <Content Include="Views\Admin\Dashboard.cshtml" />
     <Content Include="Views\Cart\Index.cshtml" />
     <Content Include="Views\Booking\Confirm.cshtml" />
+    <Content Include="Views\Payment\Index.cshtml" />
+    <Content Include="Views\Payment\Success.cshtml" />
+    <Content Include="Views\Payment\Fail.cshtml" />
+    <Content Include="Content\payment.css" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>

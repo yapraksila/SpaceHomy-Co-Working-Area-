@@ -414,8 +414,8 @@
                 <h4>Simulated Payment</h4>
 
                 <p>
-                    This is a simulated payment.
-                    No real payment will be charged.
+                    On the next page you will enter your card details.
+                    This is a simulated payment, no real payment will be charged.
                 </p>
 
             </div>
@@ -427,20 +427,11 @@
                     Back to Cart
                 </a>
 
-                @using (Html.BeginForm("Checkout", "Booking",
-                    FormMethod.Post,
-                    new { style = "margin: 0;" }))
-                {
-                    @Html.AntiForgeryToken()
-
-                    <button type="submit"
-                            class="confirmation-payment-button"
-                            onclick="return confirm('Confirm simulated payment?');">
-
-                        Proceed to Payment
-
-                    </button>
-                }
+                <a href="@Url.Action("Index", "Payment")"
+                   class="confirmation-payment-button"
+                   style="text-decoration: none; display: inline-block;">
+                    Proceed to Payment
+                </a>
 
             </div>
         }
