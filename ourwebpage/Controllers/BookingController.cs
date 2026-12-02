@@ -1,0 +1,137 @@
+﻿using System;
+using System.Linq;
+using System.Data.Entity;
+using System.Web.Mvc;
+using Microsoft.AspNet.Identity;
+using ourwebpage.Services;
+using ourwebpage.Models;
+
+namespace ourwebpage.Controllers
+{
+    public class BookingController : Controller
+    {
+        private readonly IAvailabilityService availabilityService =
+            new AvailabilityService();
+
+        private readonly IRoomService roomService =
+            new RoomService();
+
+        // List all facilities
+        [HttpGet]
+        public ActionResult Rooms()
+        {
+            var facilities = roomService.GetAllFacilities();
+
+            return View(facilities);
+        }
+
+        // Filter facilities
+        [HttpGet]
+        public ActionResult FilterRooms(string type,
+            int? capacity, decimal? maxPrice)
+        {
+            var facilities = roomService.GetAllFacilities();
+
+            if (!string.IsNullOrEmpty(type))
+            {
+                facilities = facilities.Where(f => f.Type == type);
+            }
+
+            if (capacity.HasValue)
+            {
+                facilities = facilities.Where(
+                    f => f.Capacity >= capacity.Value);
+            }
+
+            if (maxPrice.HasValue)
+            {
+                facilities = facilities.Where(
+                    f => f.Price <= maxPrice.Value);
+            }
+
+            return PartialView("_RoomList", facilities.ToList());
+        }
+
+        // Show facility details
+        [HttpGet]
+        public ActionResult Details(int id)
+        {
+            var facility = roomService.GetFacilityById(id);
+
+            if (facility == null)
+            {
+                return HttpNotFound();
+            }
+
+            return View(facility);
+        }
+
+        // Check availability
+        [HttpGet]
+        public JsonResult CheckAvailability(int facilityId,
+            DateTime bookingDay, TimeSpan startTime, TimeSpan endTime)
+        {
+            bool isAvailable = availabilityService.IsAvailable(
+                facilityId, bookingDay, startTime, endTime);
+
+            return Json(new
+            {
+                available = isAvailable
+            }, JsonRequestBehavior.AllowGet);
+        }
+
+        // Get booked start times
+        [HttpGet]
+        public JsonResult GetBookedStartTimes(int facilityId,
+            DateTime bookingDay)
+        {
+            var bookedTimes = availabilityService.GetBookedStartTimes(
+                facilityId, bookingDay);
+
+            return Json(bookedTimes, JsonRequestBehavior.AllowGet);
+        }
+
+        // Get booked time ranges
+        [HttpGet]
+        public JsonResult GetBookedTimeRanges(int facilityId,
+            DateTime bookingDay)
+        {
+            var bookedTimes = availabilityService.GetBookedTimeRanges(
+                facilityId, bookingDay);
+
+            return Json(bookedTimes, JsonRequestBehavior.AllowGet);
+        }
+
+        // Get operating hours
+        [HttpGet]
+        public JsonResult GetOperatingHours(int facilityId,
+            DateTime bookingDay)
+        {
+            using (var db = new ApplicationDbContext())
+            {
+                string dayName = bookingDay.DayOfWeek.ToString();
+
+                var hours = db.OperatingHours.FirstOrDefault(o =>
+                    o.FacilityId == facilityId &&
+                    o.DayOfWeek == dayName);
+
+                if (hours == null || hours.IsClosed ||
+                    !hours.OpenTime.HasValue ||
+                    !hours.CloseTime.HasValue)
+                {
+                    return Json(new
+                    {
+                        isClosed = true
+                    }, JsonRequestBehavior.AllowGet);
+                }
+
+                return Json(new
+                {
+                    isClosed = false,
+                    openTime = hours.OpenTime.Value.ToString(@"hh\:mm"),
+                    closeTime = hours.CloseTime.Value.ToString(@"hh\:mm")
+                }, JsonRequestBehavior.AllowGet);
+            }
+        }
+    }
+}

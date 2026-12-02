@@ -40,8 +40,8 @@
                     Name = "Room 204",
                     Type = "Meeting Room",
                     Capacity = 6,
-                    Price = 150.00m,
-                    Currency = "USD",
+                    Price = 750.00m,
+                    Currency = "TRY",
                     Status = "Available"
                 }
             );
@@ -58,8 +58,8 @@
                 new Payment
                 {
                     RoleId = roleId,
-                    Amount = 150.00m,
-                    Currency = "USD",
+                    Amount = 1500.00m,
+                    Currency = "TRY",
                     PaymentMethod = "Credit Card",
                     Status = "Paid",
                     CreatedAt = new DateTime(2026, 11, 20, 10, 0, 0)
@@ -97,6 +97,86 @@
                     Status = "Completed"
                 }
             );
+            context.SaveChanges();
+
+            // 5. Extra amenities
+            context.FacilityAmenities.AddOrUpdate(
+                a => a.AmenityName,
+
+                new FacilityAmenity { AmenityName = "Projector", ExtraPrice = 150m, Currency = "TRY" },
+                new FacilityAmenity { AmenityName = "Whiteboard", ExtraPrice = 50m, Currency = "TRY" },
+                new FacilityAmenity { AmenityName = "Video Conference System", ExtraPrice = 200m, Currency = "TRY" },
+                new FacilityAmenity { AmenityName = "Extra Monitor", ExtraPrice = 100m, Currency = "TRY" },
+                new FacilityAmenity { AmenityName = "Coffee Service", ExtraPrice = 100m, Currency = "TRY" },
+                new FacilityAmenity { AmenityName = "Printer", ExtraPrice = 50m, Currency = "TRY" },
+                new FacilityAmenity { AmenityName = "Microphone", ExtraPrice = 100m, Currency = "TRY" },
+                new FacilityAmenity { AmenityName = "Speaker System", ExtraPrice = 150m, Currency = "TRY" },
+                new FacilityAmenity { AmenityName = "Laptop", ExtraPrice = 250m, Currency = "TRY" },
+                new FacilityAmenity { AmenityName = "Flipchart", ExtraPrice = 50m, Currency = "TRY" }
+            );
+
+            context.SaveChanges();
+
+            // 6. Add amenities to Room 204
+            var facility = context.Facilities
+                .FirstOrDefault(f => f.FacilityId == facilityId);
+
+            var amenityNames = new[]
+            {
+    "Projector", "Whiteboard", "Video Conference System",
+    "Extra Monitor", "Coffee Service", "Printer",
+    "Microphone", "Speaker System", "Laptop", "Flipchart"
+};
+
+            var amenities = context.FacilityAmenities
+                .Where(a => amenityNames.Contains(a.AmenityName))
+                .ToList();
+
+            if (facility != null)
+            {
+                foreach (var amenity in amenities)
+                {
+                    if (!facility.Amenities.Any(a => a.AmenityId == amenity.AmenityId))
+                    {
+                        facility.Amenities.Add(amenity);
+                    }
+                }
+            }
+
+            context.SaveChanges();
+
+            // 7. Operating hours
+            var days = new[]
+            {
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday"
+};
+
+            foreach (var day in days)
+            {
+                bool exists = context.OperatingHours.Any(
+                    o => o.FacilityId == facilityId &&
+                         o.DayOfWeek == day
+                );
+
+                if (!exists)
+                {
+                    context.OperatingHours.Add(new OperatingHour
+                    {
+                        FacilityId = facilityId,
+                        DayOfWeek = day,
+                        OpenTime = new TimeSpan(8, 0, 0),
+                        CloseTime = new TimeSpan(20, 0, 0),
+                        IsClosed = false
+                    });
+                }
+            }
+
             context.SaveChanges();
         }
     }

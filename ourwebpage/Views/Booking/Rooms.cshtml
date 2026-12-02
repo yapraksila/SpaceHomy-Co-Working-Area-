@@ -1,0 +1,65 @@
+﻿@model IEnumerable<ourwebpage.Models.Facility>
+
+@{
+    ViewBag.Title = "Rooms";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>Our Spaces</h2>
+
+<p>Choose a space for your reservation.</p>
+
+<!-- Filter form -->
+@using (Ajax.BeginForm("FilterRooms", "Booking",
+    new AjaxOptions
+    {
+        HttpMethod = "GET",
+        UpdateTargetId = "roomList",
+        InsertionMode = InsertionMode.Replace
+    }))
+{
+    <div style="border: 1px solid #ddd; padding: 20px;
+                margin-bottom: 20px; border-radius: 10px;">
+
+        <h3>Filter Spaces</h3>
+
+        <label>Room Type:</label>
+
+        <select name="type">
+            <option value="">All Types</option>
+
+            @foreach (var type in Model.Select(r => r.Type).Distinct())
+            {
+                <option value="@type">@type</option>
+            }
+
+        </select>
+
+        <label>Minimum Capacity:</label>
+
+        <input type="number" name="capacity"
+               min="1" placeholder="People" />
+
+        <label>Maximum Price (TRY):</label>
+
+        <input type="number" name="maxPrice"
+               min="0" placeholder="Price" />
+
+        <button type="submit" class="btn btn-primary">
+            Filter
+        </button>
+
+        <a href="@Url.Action("Rooms", "Booking")"
+           class="btn btn-default">
+            Clear Filters
+        </a>
+
+    </div>
+}
+
+<!-- Room list -->
+<div id="roomList">
+
+    @Html.Partial("_RoomList", Model)
+
+</div>

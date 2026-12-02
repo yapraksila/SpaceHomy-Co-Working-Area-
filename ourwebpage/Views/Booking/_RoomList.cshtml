@@ -1,0 +1,47 @@
+﻿@model IEnumerable<ourwebpage.Models.Facility>
+
+@if (!Model.Any())
+{
+    <p>No spaces found.</p>
+}
+else
+{
+    <div class="row">
+
+        @foreach (var room in Model)
+        {
+            <div class="col-md-4">
+                <div style="border: 1px solid #ddd; padding: 20px;
+                            margin-bottom: 20px; border-radius: 10px;">
+
+                    @if (room.FacilityImages.Any())
+                    {
+                        <img src="@Url.Content(room.FacilityImages.First().ImageUrl)"
+                             style="width: 100%; height: 200px;
+                                    object-fit: cover;" />
+                    }
+
+                    <h3>@room.Name</h3>
+
+                    <p>Type: @room.Type</p>
+
+                    <p>Capacity: @room.Capacity people</p>
+
+                    <p>Price: @room.Price @room.Currency / hour</p>
+
+                    <p>Status: @room.Status</p>
+
+                    <a href="@Url.Action("Details", "Booking",
+                             new { id = room.FacilityId })"
+                       class="btn btn-primary">
+
+                        View Details
+
+                    </a>
+
+                </div>
+            </div>
+        }
+
+    </div>
+}
