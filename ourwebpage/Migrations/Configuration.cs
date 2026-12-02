@@ -144,6 +144,40 @@
             }
 
             context.SaveChanges();
+
+            // 7. Operating hours
+            var days = new[]
+            {
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday"
+};
+
+            foreach (var day in days)
+            {
+                bool exists = context.OperatingHours.Any(
+                    o => o.FacilityId == facilityId &&
+                         o.DayOfWeek == day
+                );
+
+                if (!exists)
+                {
+                    context.OperatingHours.Add(new OperatingHour
+                    {
+                        FacilityId = facilityId,
+                        DayOfWeek = day,
+                        OpenTime = new TimeSpan(8, 0, 0),
+                        CloseTime = new TimeSpan(20, 0, 0),
+                        IsClosed = false
+                    });
+                }
+            }
+
+            context.SaveChanges();
         }
     }
 }
