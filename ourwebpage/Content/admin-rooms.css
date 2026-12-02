@@ -1,0 +1,307 @@
+﻿.admin-rooms-page {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 45px 20px 65px;
+    color: #252525;
+}
+
+    .admin-rooms-page h2 {
+        font-family: Georgia, serif;
+        font-size: 36px;
+        font-weight: 400;
+        margin: 0 0 25px;
+    }
+
+    .admin-rooms-page .d-flex {
+        display: flex;
+    }
+
+    .admin-rooms-page .justify-content-between {
+        justify-content: space-between;
+    }
+
+    .admin-rooms-page .align-items-center {
+        align-items: center;
+    }
+
+    .admin-rooms-page .mb-4 {
+        margin-bottom: 25px;
+    }
+
+    .admin-rooms-page .mb-0 {
+        margin-bottom: 0;
+    }
+
+    .admin-rooms-page .mt-3 {
+        margin-top: 20px;
+    }
+
+    .admin-rooms-page .table-responsive {
+        background: #fff;
+        border: 1px solid #e5e2dc;
+        border-radius: 8px;
+        overflow-x: auto;
+    }
+
+    .admin-rooms-page .table {
+        width: 100%;
+        margin-bottom: 0;
+    }
+
+        .admin-rooms-page .table th {
+            background: #f6f5f0;
+            padding: 18px 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            border-color: #e5e2dc;
+        }
+
+        .admin-rooms-page .table td {
+            padding: 18px 14px;
+            vertical-align: middle;
+            border-color: #e5e2dc;
+        }
+
+    .admin-rooms-page .table-hover tbody tr:hover {
+        background: #faf9f6;
+    }
+
+    .admin-rooms-page .badge {
+        padding: 8px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .admin-rooms-page .bg-success {
+        background: #edf4e9;
+        color: #41633d;
+    }
+
+    .admin-rooms-page .bg-secondary {
+        background: #eeeeee;
+        color: #777777;
+    }
+
+    .admin-rooms-page .btn {
+        padding: 11px 20px;
+        border-radius: 4px;
+        font-weight: 600;
+        transition: background 0.2s;
+    }
+
+    .admin-rooms-page .btn-primary,
+    .admin-rooms-page .btn-success {
+        background: #b49a63;
+        border: 1px solid #b49a63;
+        color: #ffffff;
+    }
+
+        .admin-rooms-page .btn-primary:hover,
+        .admin-rooms-page .btn-success:hover {
+            background: #99804e;
+            border-color: #99804e;
+        }
+
+    .admin-rooms-page .btn-warning {
+        background: #f6f5f0;
+        border: 1px solid #b49a63;
+        color: #927846;
+    }
+
+    .admin-rooms-page .btn-danger {
+        background: #fff0ef;
+        border: 1px solid #e3b8b5;
+        color: #b44740;
+    }
+
+    .admin-rooms-page .btn-secondary {
+        background: #ffffff;
+        border: 1px solid #cccccc;
+        color: #333333;
+    }
+
+    .admin-rooms-page .btn-sm {
+        padding: 7px 13px;
+        font-size: 13px;
+    }
+
+    .admin-rooms-page .d-inline {
+        display: inline-block;
+        margin-left: 5px;
+    }
+
+    .admin-rooms-page .table td:last-child {
+        white-space: nowrap;
+    }
+
+    .admin-rooms-page > form {
+        padding: 30px;
+        background: #ffffff;
+        border: 1px solid #e5e2dc;
+        border-radius: 8px;
+    }
+
+    .admin-rooms-page form > .row {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 22px;
+        margin: 0;
+    }
+
+    .admin-rooms-page .row::before,
+    .admin-rooms-page .row::after {
+        display: none;
+    }
+
+    .admin-rooms-page form > .row > div {
+        width: auto;
+        float: none;
+        padding: 0;
+        min-width: 0;
+    }
+
+    .admin-rooms-page form > .row > .col-md-6 {
+        grid-column: span 6;
+    }
+
+    .admin-rooms-page form > .row > .col-md-4 {
+        grid-column: span 4;
+    }
+
+    .admin-rooms-page form > .row > .col-md-2 {
+        grid-column: span 2;
+    }
+
+    .admin-rooms-page form > .row > .col-12 {
+        grid-column: span 12;
+    }
+
+    .admin-rooms-page .form-label {
+        display: block;
+        margin-bottom: 9px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .admin-rooms-page .form-control,
+    .admin-rooms-page .form-select {
+        display: block;
+        width: 100%;
+        max-width: none;
+        height: 45px;
+        padding: 10px 12px;
+        background: #ffffff;
+        border: 1px solid #dcd9d2;
+        border-radius: 4px;
+        font-size: 14px;
+        box-shadow: none;
+    }
+
+        .admin-rooms-page .form-control:focus,
+        .admin-rooms-page .form-select:focus {
+            border-color: #b49a63;
+            outline: none;
+            box-shadow: none;
+        }
+
+    .admin-rooms-page .bg-light {
+        background: #f6f5f0;
+    }
+
+    .admin-rooms-page .border {
+        border: 1px solid #e5e2dc;
+    }
+
+    .admin-rooms-page .rounded {
+        border-radius: 6px;
+    }
+
+    .admin-rooms-page .col-12 > .row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 15px;
+        padding: 20px;
+        margin: 0 0 15px;
+    }
+
+        .admin-rooms-page .col-12 > .row > div {
+            width: auto;
+            float: none;
+            padding: 0;
+        }
+
+    .admin-rooms-page .form-check {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+    .admin-rooms-page .form-check-input {
+        margin: 0;
+        width: 16px;
+        height: 16px;
+        accent-color: #b49a63;
+        flex-shrink: 0;
+    }
+
+    .admin-rooms-page .form-check-label {
+        margin: 0;
+        font-weight: 400;
+        font-size: 14px;
+    }
+
+    .admin-rooms-page input[type="file"] {
+        height: auto;
+        padding: 15px;
+        background: #f6f5f0;
+    }
+
+    .admin-rooms-page .card {
+        border: 1px solid #e5e2dc;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #ffffff;
+    }
+
+    .admin-rooms-page .card-img-top {
+        display: block;
+        width: 100%;
+        height: 180px !important;
+        object-fit: contain !important;
+        background: #f6f5f0;
+    }
+
+    .admin-rooms-page .card-body {
+        padding: 12px;
+    }
+
+    .admin-rooms-page .validation-summary-valid {
+        display: none;
+    }
+
+    .admin-rooms-page .text-danger {
+        color: #b44740;
+    }
+
+@media (max-width: 768px) {
+    .admin-rooms-page {
+        padding: 25px 15px;
+    }
+
+        .admin-rooms-page h2 {
+            font-size: 28px;
+        }
+
+        .admin-rooms-page > form {
+            padding: 20px;
+        }
+
+        .admin-rooms-page form > .row > div {
+            grid-column: span 12 !important;
+        }
+
+        .admin-rooms-page .col-12 > .row {
+            grid-template-columns: 1fr;
+        }
+}

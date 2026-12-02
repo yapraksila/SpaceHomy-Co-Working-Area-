@@ -1,0 +1,163 @@
+﻿@model ourwebpage.Models.Facility
+
+@{
+    ViewBag.Title = Model.Name;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var images = Model.FacilityImages != null
+        ? Model.FacilityImages.ToList()
+        : new List<ourwebpage.Models.FacilityImage>();
+
+    var amenities = ViewBag.Amenities as
+        IEnumerable<ourwebpage.Models.FacilityAmenity>
+        ?? Model.Amenities;
+
+    var isAvailable = string.Equals(
+        Model.Status,
+        "available",
+        System.StringComparison.OrdinalIgnoreCase
+    );
+}
+
+<link rel="stylesheet" href="@Url.Content("~/Content/rooms.css")" />
+
+<div class="rooms-page">
+
+    <div class="room-breadcrumb">
+        <a href="@Url.Action("Index", "Rooms")">
+            Workspaces & Rooms
+        </a>
+        / @Model.Name
+    </div>
+
+    <div class="room-details-grid">
+
+        <div>
+
+            <div class="room-details-box">
+
+                @if (images.Any())
+                {
+                    <img id="mainRoomImage"
+                         src="@Url.Content(images.First().ImageUrl)"
+                         class="room-main-image"
+                         alt="@Model.Name" />
+
+                    if (images.Count > 1)
+                    {
+                        <div class="room-thumbnails">
+
+                            @foreach (var img in images)
+                            {
+                                <img src="@Url.Content(img.ImageUrl)"
+                                     alt="@Model.Name"
+                                     class="room-thumb"
+                                     onclick="document.getElementById('mainRoomImage').src = this.src;" />
+                            }
+
+                        </div>
+                    }
+                }
+                else
+                {
+                    <img src="@Url.Content("~/Content/images/room-placeholder.jpg")"
+                         class="room-main-image"
+                         alt="@Model.Name" />
+                }
+
+            </div>
+
+            <div class="room-details-box">
+
+                <div class="room-details-content">
+
+                    <div class="room-type">
+                        @Model.Type
+                    </div>
+
+                    <h2>@Model.Name</h2>
+
+                    <div class="room-details-info">
+
+                        <p>
+                            Capacity:
+                            <strong>@Model.Capacity people</strong>
+                        </p>
+
+                        <p>
+                            Status:
+                            <strong>
+                                @(isAvailable ? "Available" : "Inactive")
+                            </strong>
+                        </p>
+
+                        <p>
+                            Hourly Rate:
+                            <strong class="room-price">
+                                @Model.Price.ToString("N0") ₺
+                            </strong>
+                        </p>
+
+                    </div>
+
+                    <hr />
+
+                    <h3>Amenities & Equipment</h3>
+
+                    @if (amenities != null && amenities.Any())
+                    {
+                        <ul class="room-amenity-list">
+
+                            @foreach (var item in amenities)
+                            {
+                                <li>
+
+                                    <span>
+                                        @item.AmenityName
+                                    </span>
+
+                                    <span class="room-extra-price">
+                                        @(item.ExtraPrice > 0
+                                            ? "+" + item.ExtraPrice.ToString("N0") + " ₺"
+                                            : "Included")
+                                    </span>
+
+                                </li>
+                            }
+
+                        </ul>
+                    }
+                    else
+                    {
+                        <p>
+                            No additional amenities listed for this room.
+                        </p>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div>
+
+            <div class="room-details-box">
+
+                <div class="room-booking-heading">
+                    Book This Room
+                </div>
+
+                <div class="room-details-content">
+
+                    @Html.Partial("~/Views/Booking/_BookingPanel.cshtml", Model)
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

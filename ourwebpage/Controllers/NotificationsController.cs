@@ -41,6 +41,7 @@ namespace ourwebpage.Controllers
         public ActionResult Create()
         {
             ViewBag.RoleId = GetRoleSelectList();
+
             ViewBag.RecentNotifications = db.Notifications
                 .Include(n => n.RoleUser)
                 .OrderByDescending(n => n.Date)
@@ -58,6 +59,7 @@ namespace ourwebpage.Controllers
         public ActionResult Create([Bind(Include = "RoleId,Title,Message")] Notification notification)
         {
             var now = DateTime.Now;
+
             notification.Date = now.Date;
             notification.Time = now.TimeOfDay;
             notification.Status = "Unread";
@@ -70,11 +72,14 @@ namespace ourwebpage.Controllers
             {
                 db.Notifications.Add(notification);
                 db.SaveChanges();
+
                 TempData["SuccessMessage"] = "Bildirim başarıyla gönderildi.";
+
                 return RedirectToAction("Create");
             }
 
             ViewBag.RoleId = GetRoleSelectList(notification.RoleId);
+
             ViewBag.RecentNotifications = db.Notifications
                 .Include(n => n.RoleUser)
                 .OrderByDescending(n => n.Date)
@@ -89,7 +94,9 @@ namespace ourwebpage.Controllers
         public ActionResult Inbox()
         {
             var currentRoleUser = GetCurrentRoleUser();
-            int activeRoleId = currentRoleUser != null ? currentRoleUser.RoleId : 0;
+
+            int activeRoleId = currentRoleUser != null
+                ? currentRoleUser.RoleId : 0;
 
             var notifications = db.Notifications
                 .Include(n => n.RoleUser)
@@ -102,7 +109,8 @@ namespace ourwebpage.Controllers
             ViewBag.CurrentUser = currentRoleUser;
             ViewBag.ActiveRoleId = activeRoleId;
             ViewBag.UnreadCount = notifications.Count(n => n.Status == "Unread");
-            return View(notifications);
+
+            return View("User_inbox", notifications);
         }
 
         // USER: Tek bildirimi okundu işaretleme
@@ -118,7 +126,8 @@ namespace ourwebpage.Controllers
                 return HttpNotFound();
             }
 
-            if (currentRoleUser != null && notification.RoleId != currentRoleUser.RoleId)
+            if (currentRoleUser == null ||
+                notification.RoleId != currentRoleUser.RoleId)
             {
                 return new HttpUnauthorizedResult();
             }
@@ -126,6 +135,7 @@ namespace ourwebpage.Controllers
             if (notification.Status != "Read")
             {
                 notification.Status = "Read";
+
                 db.Entry(notification).State = EntityState.Modified;
                 db.SaveChanges();
             }
@@ -139,13 +149,15 @@ namespace ourwebpage.Controllers
         public ActionResult MarkAllAsRead()
         {
             var currentRoleUser = GetCurrentRoleUser();
+
             if (currentRoleUser == null)
             {
                 return RedirectToAction("Inbox");
             }
 
             var unreadNotifications = db.Notifications
-                .Where(n => n.RoleId == currentRoleUser.RoleId && n.Status == "Unread")
+                .Where(n => n.RoleId == currentRoleUser.RoleId &&
+                            n.Status == "Unread")
                 .ToList();
 
             foreach (var item in unreadNotifications)
@@ -154,19 +166,23 @@ namespace ourwebpage.Controllers
             }
 
             db.SaveChanges();
+
             return RedirectToAction("Inbox");
         }
 
         private Role GetCurrentRoleUser()
         {
             var userId = User.Identity.GetUserId();
+
             if (string.IsNullOrEmpty(userId))
             {
                 return null;
             }
 
             var identityUser = UserManager.FindById(userId);
-            if (identityUser == null || string.IsNullOrEmpty(identityUser.Email))
+
+            if (identityUser == null ||
+                string.IsNullOrEmpty(identityUser.Email))
             {
                 return null;
             }
@@ -180,6 +196,7 @@ namespace ourwebpage.Controllers
             {
                 db.Dispose();
             }
+
             base.Dispose(disposing);
         }
     }

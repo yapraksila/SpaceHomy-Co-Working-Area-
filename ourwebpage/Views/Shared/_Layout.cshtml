@@ -7,7 +7,12 @@
 
     <!-- Ortak/Genel CSS dosyaları -->
     <link href="~/Content/bootstrap.min.css" rel="stylesheet" type="text/css" />
-    <script src="~/Scripts/modernizr-2.6.2.js"></script>
+
+    <!-- JavaScript libraries -->
+    <script src="~/Scripts/modernizr-2.8.3.js"></script>
+    <script src="~/Scripts/jquery-3.7.1.min.js"></script>
+    <script src="~/Scripts/jquery.unobtrusive-ajax.min.js"></script>
+    <script src="~/Scripts/bootstrap.min.js"></script>
 </head>
 <body>
     <!-- Shared HEADER  -->
@@ -18,7 +23,7 @@
         </a>
 
         <nav>
-            <a href="#">Products</a>
+            <a href="@Url.Action("Index", "Rooms")">Products</a>
             <a href="#">Solutions</a>
             <a href="#">Community</a>
             <a href="#">Resources</a>
@@ -72,9 +77,6 @@
             <p>Check out the frequently asked questions.</p>
         </a>
     </footer>
-
-    <script src="~/Scripts/jquery-1.10.2.min.js"></script>
-    <script src="~/Scripts/bootstrap.min.js"></script>
 
     <style>
         header {
@@ -185,5 +187,6 @@
             font-weight: 500;
         }
     </style>
+    @RenderSection("Scripts", required: false)
 </body>
 </html>
