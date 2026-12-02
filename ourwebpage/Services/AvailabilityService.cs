@@ -20,9 +20,36 @@ namespace ourwebpage.Services
                 return false;
             }
 
+            if (bookingDay.Date == DateTime.Today &&
+                startTime < DateTime.Now.TimeOfDay)
+            {
+                return false;
+            }
+
             using (var db = new ApplicationDbContext())
             {
                 DateTime day = bookingDay.Date;
+                string dayName = bookingDay.DayOfWeek.ToString();
+
+                // Check operating hours
+                var operatingHour = db.OperatingHours
+                    .FirstOrDefault(o =>
+                        o.FacilityId == facilityId &&
+                        o.DayOfWeek == dayName);
+
+                if (operatingHour == null ||
+                    operatingHour.IsClosed ||
+                    !operatingHour.OpenTime.HasValue ||
+                    !operatingHour.CloseTime.HasValue)
+                {
+                    return false;
+                }
+
+                if (startTime < operatingHour.OpenTime.Value ||
+                    endTime > operatingHour.CloseTime.Value)
+                {
+                    return false;
+                }
 
                 // Check existing bookings
                 bool bookingExists = db.Bookings.Any(b =>
@@ -66,6 +93,50 @@ namespace ourwebpage.Services
                     .ToList();
 
                 return bookingTimes.Union(cartTimes)
+                    .OrderBy(t => t)
+                    .ToList();
+            }
+        }
+
+        public IEnumerable<string> GetBookedTimeRanges(
+            int facilityId, DateTime bookingDay)
+        {
+            using (var db = new ApplicationDbContext())
+            {
+                DateTime day = bookingDay.Date;
+
+                List<string> bookedTimes = new List<string>();
+
+                // Get bookings
+                var bookings = db.Bookings
+                    .Where(b => b.FacilityId == facilityId &&
+                        DbFunctions.TruncateTime(b.BookingDay) == day &&
+                        b.Status != "Cancelled")
+                    .ToList();
+
+                foreach (var booking in bookings)
+                {
+                    bookedTimes.Add(
+                        booking.StartTime.ToString(@"hh\:mm") +
+                        "-" +
+                        booking.EndTime.ToString(@"hh\:mm"));
+                }
+
+                // Get cart items
+                var cartItems = db.CartItems
+                    .Where(c => c.FacilityId == facilityId &&
+                        DbFunctions.TruncateTime(c.BookingDate) == day)
+                    .ToList();
+
+                foreach (var item in cartItems)
+                {
+                    bookedTimes.Add(
+                        item.StartTime.ToString(@"hh\:mm") +
+                        "-" +
+                        item.EndTime.ToString(@"hh\:mm"));
+                }
+
+                return bookedTimes.Distinct()
                     .OrderBy(t => t)
                     .ToList();
             }

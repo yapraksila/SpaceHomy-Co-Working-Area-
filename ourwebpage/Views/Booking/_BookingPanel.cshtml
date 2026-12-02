@@ -1,0 +1,449 @@
+﻿@model ourwebpage.Models.Facility
+
+<style>
+    .reservation-panel {
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        padding: 25px;
+    }
+
+        .reservation-panel input[type="date"],
+        .reservation-panel input[type="time"] {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+    .amenity-item {
+        padding: 10px 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .price-summary {
+        background-color: #f5f5f5;
+        padding: 20px;
+        border-radius: 8px;
+        margin-top: 20px;
+    }
+
+    .booking-button {
+        background-color: #222;
+        color: white;
+        padding: 12px 25px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        margin-top: 15px;
+    }
+
+        .booking-button:disabled {
+            background-color: #999;
+            cursor: not-allowed;
+        }
+
+    .time-slots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .time-slot {
+        padding: 10px 15px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        background-color: white;
+    }
+
+        .time-slot.booked {
+            background-color: #ddd;
+            color: #888;
+        }
+</style>
+
+<div class="reservation-panel">
+
+    <h2>Make a Reservation</h2>
+
+    <input type="hidden"
+           id="facilityId"
+           value="@Model.FacilityId" />
+
+    <label>Booking Date</label>
+    <br />
+
+    <input type="date"
+           id="bookingDay"
+           min="@DateTime.Today.ToString("yyyy-MM-dd")"
+           onchange="loadTimeSlots(); calculatePrice();" />
+
+    <h3>Available Time Slots</h3>
+
+    <p id="operatingHoursMessage">
+        Please select a date.
+    </p>
+
+    <div id="timeSlots" class="time-slots"></div>
+
+    <label>Start Time</label>
+    <br />
+
+    <input type="time"
+           id="startTime"
+           onchange="calculatePrice()" />
+
+    <br />
+
+    <label>End Time</label>
+    <br />
+
+    <input type="time"
+           id="endTime"
+           onchange="calculatePrice()" />
+
+    <br />
+
+    <button type="button"
+            class="booking-button"
+            onclick="checkAvailability()">
+        Check Availability
+    </button>
+
+    <p id="availabilityMessage"></p>
+
+    <h3>Extra Amenities</h3>
+
+    @if (Model.Amenities.Count == 0)
+    {
+        <p>No extra amenities available.</p>
+    }
+
+    @foreach (var amenity in Model.Amenities)
+    {
+        <div class="amenity-item">
+
+            <label>
+                <input type="checkbox"
+                       class="amenity"
+                       value="@amenity.AmenityId"
+                       data-price="@amenity.ExtraPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                       onchange="calculatePrice()" />
+
+                @amenity.AmenityName
+
+                @if (amenity.ExtraPrice == 0)
+                {
+                    <span> - Free</span>
+                }
+                else
+                {
+                    <span>
+                        - @amenity.ExtraPrice @amenity.Currency
+                    </span>
+                }
+            </label>
+
+        </div>
+    }
+
+    <div class="price-summary">
+
+        <h3>Price Summary</h3>
+
+        <p>
+            Duration:
+            <span id="duration">0</span> hours
+        </p>
+
+        <p>
+            Room Price:
+            <span id="roomTotal">0.00</span>
+            @Model.Currency
+        </p>
+
+        <p>
+            Extra Amenities:
+            <span id="amenityTotal">0.00</span>
+            @Model.Currency
+        </p>
+
+        <hr />
+
+        <h3>
+            Total:
+            <span id="totalPrice">0.00</span>
+            @Model.Currency
+        </h3>
+
+    </div>
+
+    <button type="button"
+            id="addToCart"
+            class="booking-button"
+            disabled>
+        Add to Cart
+    </button>
+
+</div>
+
+<script>
+
+    var hourlyPrice =
+        @Model.Price.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // Convert time to minutes
+    function toMinutes(time) {
+
+        var parts = time.split(":");
+
+        return Number(parts[0]) * 60 + Number(parts[1]);
+    }
+
+    // Convert minutes to time
+    function toTime(minutes) {
+
+        var hours = Math.floor(minutes / 60);
+        var mins = minutes % 60;
+
+        return String(hours).padStart(2, "0") +
+            ":" + String(mins).padStart(2, "0");
+    }
+
+    // Load time slots
+    function loadTimeSlots() {
+
+        var facilityId =
+            document.getElementById("facilityId").value;
+
+        var bookingDay =
+            document.getElementById("bookingDay").value;
+
+        var container =
+            document.getElementById("timeSlots");
+
+        var message =
+            document.getElementById("operatingHoursMessage");
+
+        container.innerHTML = "";
+
+        document.getElementById("startTime").value = "";
+        document.getElementById("endTime").value = "";
+
+        if (!bookingDay) {
+            message.innerText = "Please select a date.";
+            return;
+        }
+
+        if (bookingDay < document.getElementById("bookingDay").min) {
+            message.innerText = "Please select a valid date.";
+            return;
+        }
+
+        message.innerText = "Loading time slots...";
+
+        var hoursUrl =
+            '@Url.Action("GetOperatingHours", "Booking")'
+            + "?facilityId=" + facilityId
+            + "&bookingDay=" + bookingDay;
+
+        var bookedUrl =
+            '@Url.Action("GetBookedTimeRanges", "Booking")'
+            + "?facilityId=" + facilityId
+            + "&bookingDay=" + bookingDay;
+
+        $.when(
+            $.ajax({ url: hoursUrl, type: "GET", dataType: "json" }),
+            $.ajax({ url: bookedUrl, type: "GET", dataType: "json" })
+        )
+        .done(function (hoursResult, bookedResult) {
+
+            if (bookingDay !==
+                document.getElementById("bookingDay").value) {
+                return;
+            }
+
+            var hours = hoursResult[0];
+            var bookedTimes = bookedResult[0];
+
+            if (hours.isClosed) {
+                message.innerText =
+                    "This room is closed on this day.";
+                return;
+            }
+
+            message.innerText =
+                "Operating Hours: " +
+                hours.openTime + " - " + hours.closeTime;
+
+            var open = toMinutes(hours.openTime);
+            var close = toMinutes(hours.closeTime);
+
+            for (var time = open; time < close; time += 60) {
+
+                var slotEnd = Math.min(time + 60, close);
+                var isBooked = false;
+
+                for (var i = 0; i < bookedTimes.length; i++) {
+
+                    var range = bookedTimes[i].split("-");
+
+                    var bookedStart = toMinutes(range[0]);
+                    var bookedEnd = toMinutes(range[1]);
+
+                    if (time < bookedEnd &&
+                        slotEnd > bookedStart) {
+
+                        isBooked = true;
+                        break;
+                    }
+                }
+
+                var slot = document.createElement("div");
+
+                slot.className = "time-slot";
+
+                slot.innerText =
+                    toTime(time) + " - " + toTime(slotEnd);
+
+                if (isBooked) {
+                    slot.classList.add("booked");
+                    slot.innerText += " (Booked)";
+                }
+                else if (
+                    bookingDay === document.getElementById("bookingDay").min &&
+                    time < new Date().getHours() * 60 + new Date().getMinutes()
+                ) {
+                    slot.classList.add("booked");
+                    slot.innerText += " (Past)";
+                }
+
+                container.appendChild(slot);
+            }
+        })
+        .fail(function () {
+
+            if (bookingDay ===
+                document.getElementById("bookingDay").value) {
+
+                message.innerText =
+                    "Could not load time slots.";
+            }
+        });
+    }
+
+    // Calculate price
+    function calculatePrice() {
+
+        var start = document.getElementById("startTime").value;
+        var end = document.getElementById("endTime").value;
+
+        var hours = 0;
+
+        if (start && end) {
+
+            hours = (toMinutes(end) - toMinutes(start)) / 60;
+
+            if (hours < 0) {
+                hours = 0;
+            }
+        }
+
+        var roomTotal = hourlyPrice * hours;
+        var amenityTotal = 0;
+
+        var amenities = document.querySelectorAll(".amenity:checked");
+
+        for (var i = 0; i < amenities.length; i++) {
+
+            amenityTotal += Number(
+                amenities[i].getAttribute("data-price")
+            );
+        }
+
+        var total = roomTotal + amenityTotal;
+
+        document.getElementById("duration").innerText = hours;
+        document.getElementById("roomTotal").innerText = roomTotal.toFixed(2);
+        document.getElementById("amenityTotal").innerText = amenityTotal.toFixed(2);
+        document.getElementById("totalPrice").innerText = total.toFixed(2);
+
+        document.getElementById("availabilityMessage").innerText = "";
+    }
+
+    // Check availability
+    function checkAvailability() {
+
+        var facilityId = document.getElementById("facilityId").value;
+        var bookingDay = document.getElementById("bookingDay").value;
+        var startTime = document.getElementById("startTime").value;
+        var endTime = document.getElementById("endTime").value;
+
+        var message = document.getElementById("availabilityMessage");
+
+        if (!bookingDay || !startTime || !endTime) {
+
+            message.innerText = "Please select a date and time.";
+            message.style.color = "red";
+            return;
+        }
+
+        if (bookingDay < document.getElementById("bookingDay").min) {
+
+            message.innerText = "Please select a valid date.";
+            message.style.color = "red";
+            return;
+        }
+
+        if (endTime <= startTime) {
+
+            message.innerText = "End time must be after start time.";
+            message.style.color = "red";
+            return;
+        }
+
+        var url = '@Url.Action("CheckAvailability", "Booking")'
+            + "?facilityId=" + facilityId
+            + "&bookingDay=" + bookingDay
+            + "&startTime=" + startTime
+            + "&endTime=" + endTime;
+
+        message.innerText = "Checking availability...";
+
+        $.ajax({
+            url: url,
+            type: "GET",
+            dataType: "json"
+        })
+            .done(function (data) {
+
+                if (bookingDay !== document.getElementById("bookingDay").value ||
+                    startTime !== document.getElementById("startTime").value ||
+                    endTime !== document.getElementById("endTime").value) {
+                    return;
+                }
+
+                if (data.available) {
+
+                    message.innerText = "This room is available.";
+                    message.style.color = "green";
+                }
+                else {
+
+                    message.innerText = "This room is not available.";
+                    message.style.color = "red";
+                }
+            })
+            .fail(function () {
+
+                if (bookingDay === document.getElementById("bookingDay").value &&
+                    startTime === document.getElementById("startTime").value &&
+                    endTime === document.getElementById("endTime").value) {
+
+                    message.innerText = "An error occurred.";
+                    message.style.color = "red";
+                }
+            });
+    }
+
+</script>

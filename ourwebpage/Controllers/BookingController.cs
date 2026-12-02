@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Web.Mvc;
 using ourwebpage.Services;
+using ourwebpage.Models;
 
 namespace ourwebpage.Controllers
 {
@@ -77,7 +78,7 @@ namespace ourwebpage.Controllers
             }, JsonRequestBehavior.AllowGet);
         }
 
-        // Get booked times
+        // Get booked start times
         [HttpGet]
         public JsonResult GetBookedStartTimes(int facilityId,
             DateTime bookingDay)
@@ -86,6 +87,49 @@ namespace ourwebpage.Controllers
                 facilityId, bookingDay);
 
             return Json(bookedTimes, JsonRequestBehavior.AllowGet);
+        }
+
+        // Get booked time ranges
+        [HttpGet]
+        public JsonResult GetBookedTimeRanges(int facilityId,
+            DateTime bookingDay)
+        {
+            var bookedTimes = availabilityService.GetBookedTimeRanges(
+                facilityId, bookingDay);
+
+            return Json(bookedTimes, JsonRequestBehavior.AllowGet);
+        }
+
+        // Get operating hours
+        [HttpGet]
+        public JsonResult GetOperatingHours(int facilityId,
+            DateTime bookingDay)
+        {
+            using (var db = new ApplicationDbContext())
+            {
+                string dayName = bookingDay.DayOfWeek.ToString();
+
+                var hours = db.OperatingHours.FirstOrDefault(o =>
+                    o.FacilityId == facilityId &&
+                    o.DayOfWeek == dayName);
+
+                if (hours == null || hours.IsClosed ||
+                    !hours.OpenTime.HasValue ||
+                    !hours.CloseTime.HasValue)
+                {
+                    return Json(new
+                    {
+                        isClosed = true
+                    }, JsonRequestBehavior.AllowGet);
+                }
+
+                return Json(new
+                {
+                    isClosed = false,
+                    openTime = hours.OpenTime.Value.ToString(@"hh\:mm"),
+                    closeTime = hours.CloseTime.Value.ToString(@"hh\:mm")
+                }, JsonRequestBehavior.AllowGet);
+            }
         }
     }
 }
