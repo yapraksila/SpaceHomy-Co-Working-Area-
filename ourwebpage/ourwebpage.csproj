@@ -255,6 +255,7 @@
     <Content Include="Views\Home\ContactPage.cshtml" />
     <Content Include="Views\Home\MainPage.cshtml" />
     <Content Include="Views\Shared\_AdminLayout.cshtml" />
+    <Content Include="Views\Shared\_HeaderIcons.cshtml" />
     <Content Include="Views\Account\Login.cshtml" />
     <Content Include="Views\Account\Register.cshtml" />
     <Content Include="Views\Admin\Index.cshtml" />
@@ -263,6 +264,10 @@
     <Content Include="Views\Profile\Index.cshtml" />
     <Content Include="Views\Admin\Statistics.cshtml" />
     <Content Include="Views\Admin\Dashboard.cshtml" />
+    <Content Include="Views\Admin\Members.cshtml" />
+    <Content Include="Views\Admin\MemberDetails.cshtml" />
+    <Content Include="Views\Admin\Reservations.cshtml" />
+    <Content Include="Views\Admin\ReservationDetails.cshtml" />
     <Content Include="Views\Cart\Index.cshtml" />
     <Content Include="Views\Booking\Confirm.cshtml" />
     <Content Include="Views\Payment\Index.cshtml" />

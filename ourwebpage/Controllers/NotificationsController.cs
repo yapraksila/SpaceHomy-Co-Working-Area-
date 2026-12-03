@@ -170,6 +170,39 @@ namespace ourwebpage.Controllers
             return RedirectToAction("Inbox");
         }
 
+        // Header icons (notification bell + cart) with live counters for the user layout.
+        [ChildActionOnly]
+        public ActionResult HeaderIcons()
+        {
+            int unread = 0;
+            int cartItems = 0;
+
+            try
+            {
+                var roleUser = GetCurrentRoleUser();
+
+                if (roleUser != null)
+                {
+                    int roleId = roleUser.RoleId;
+
+                    unread = db.Notifications
+                        .Count(n => n.RoleId == roleId && n.Status == "Unread");
+
+                    cartItems = db.CartItems
+                        .Count(c => c.Cart.RoleId == roleId);
+                }
+            }
+            catch (Exception)
+            {
+                // Counters are cosmetic; never break the page because of them.
+            }
+
+            ViewBag.UnreadCount = unread;
+            ViewBag.CartCount = cartItems;
+
+            return PartialView("_HeaderIcons");
+        }
+
         private Role GetCurrentRoleUser()
         {
             var userId = User.Identity.GetUserId();

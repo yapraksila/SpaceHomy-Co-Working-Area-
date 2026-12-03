@@ -1,0 +1,102 @@
+﻿@model ourwebpage.Models.AdminReservationDetailsViewModel
+@{
+    ViewBag.Title = "Reservation #" + Model.BookingId;
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    bool canModify = Model.Status != "Cancelled" && Model.Status != "Completed";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Reservation #@Model.BookingId</h2>
+        <a href="@Url.Action("Reservations", "Admin")" class="btn btn-outline-secondary btn-sm">&larr; Back to Reservations</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold">Booking Details</div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Status</dt>
+                        <dd class="col-sm-8"><span class="badge bg-secondary">@Model.Status</span></dd>
+
+                        <dt class="col-sm-4">Room</dt>
+                        <dd class="col-sm-8">@Model.FacilityName (@Model.FacilityType)</dd>
+
+                        <dt class="col-sm-4">Date</dt>
+                        <dd class="col-sm-8">@Model.BookingDay.ToString("dd.MM.yyyy")</dd>
+
+                        <dt class="col-sm-4">Time Slot</dt>
+                        <dd class="col-sm-8">@Model.StartTime.ToString(@"hh\:mm") - @Model.EndTime.ToString(@"hh\:mm")</dd>
+
+                        <dt class="col-sm-4">Member</dt>
+                        <dd class="col-sm-8">@Model.UserName (@Model.UserEmail)</dd>
+
+                        <dt class="col-sm-4">Payment</dt>
+                        <dd class="col-sm-8">
+                            @(Model.PaymentAmount.HasValue ? Model.PaymentAmount.Value.ToString("N2") + " ₺" : "-")
+                            (@Model.PaymentStatus)
+                            @if (Model.PaymentCreatedAt.HasValue)
+                            {
+                                <span class="text-muted">&middot; @Model.PaymentCreatedAt.Value.ToString("dd.MM.yyyy HH:mm")</span>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-4">Equipment</dt>
+                        <dd class="col-sm-8">@(Model.Amenities != null && Model.Amenities.Count > 0 ? string.Join(", ", Model.Amenities) : "None")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            @if (canModify)
+            {
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-white fw-bold">Change Status</div>
+                    <div class="card-body">
+                        @using (Html.BeginForm("ChangeReservationStatus", "Admin", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="bookingId" value="@Model.BookingId" />
+                            <select name="newStatus" class="form-select mb-2">
+                                @foreach (var st in new[] { "Pending", "Confirmed", "Completed", "Cancelled" })
+                                {
+                                    <option value="@st" @(Model.Status == st ? "selected" : "")>@st</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-sm">Update status</button>
+                        }
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white fw-bold">Cancel &amp; Notify Member</div>
+                    <div class="card-body">
+                        @using (Html.BeginForm("CancelReservation", "Admin", FormMethod.Post,
+                            new { onsubmit = "return confirm('Cancel this reservation and notify the member?');" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="bookingId" value="@Model.BookingId" />
+                            <input type="text" name="reason" class="form-control mb-2" placeholder="Reason (optional)" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Cancel reservation</button>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-light border">No actions available for @Model.Status reservations.</div>
+            }
+        </div>
+    </div>
+</div>

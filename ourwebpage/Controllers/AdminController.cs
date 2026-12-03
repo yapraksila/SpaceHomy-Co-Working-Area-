@@ -21,23 +21,34 @@ namespace ourwebpage.Controllers
         // GET: Admin/Dashboard
         public ActionResult Dashboard()
         {
-            var today = DateTime.Today;
+            var now = DateTime.Now;
+            var today = now.Date;
             var tomorrow = today.AddDays(1);
+            var nowTime = now.TimeOfDay;
+
+            // Week starts on Monday
+            int diffToMonday = ((int)today.DayOfWeek + 6) % 7;
+            var weekStart = today.AddDays(-diffToMonday);
+            var monthStart = new DateTime(today.Year, today.Month, 1);
+            var nextMonthStart = monthStart.AddMonths(1);
 
             var model = new AdminDashboardViewModel
             {
-                TodaysBookingsCount = db.Bookings
-                    .Count(b => b.BookingDay >= today && b.BookingDay < tomorrow && b.Status != "Cancelled"),
-
                 TotalRevenue = db.Payments
                     .Where(p => p.Status == "Paid")
                     .Select(p => (decimal?)p.Amount)
                     .Sum() ?? 0m,
 
+                DailyRevenue = SumPaid(today, tomorrow),
+                WeeklyRevenue = SumPaid(weekStart, tomorrow),
+                MonthlyRevenue = SumPaid(monthStart, nextMonthStart),
+                CurrentMonthLabel = today.ToString("MMMM yyyy", new CultureInfo("en-US")),
+
                 ActiveRoomsCount = db.Facilities
                     .Count(f => f.Status != null && (f.Status.ToLower() == "available" || f.Status.ToLower() == "active")),
 
-                TotalUsersCount = db.Users.Count(),
+                // Members = everyone in the Roles table who is not an admin
+                MemberCount = db.Roles.Count(r => r.RoleName != MyConstants.RoleAdmin),
 
                 RecentBookings = db.Bookings
                     .Include(b => b.Facility)
@@ -55,6 +66,238 @@ namespace ourwebpage.Controllers
                     })
                     .ToList()
             };
+            model.TotalUsersCount = model.MemberCount;
+
+            // ---- Today's reservations (full list lives on the Reservations page) ----
+            var todays = LoadReservationItems(
+                db.Bookings.Where(b => b.BookingDay >= today && b.BookingDay < tomorrow && b.Status != "Cancelled"),
+                now);
+
+            model.TodaysBookings = todays;
+            model.TodaysBookingsCount = todays.Count;
+            model.ActiveNowCount = todays.Count(t => t.IsActiveNow);
+
+            // ---- Most popular room (all time, cancelled excluded) ----
+            var topRoom = db.Bookings
+                .Where(b => b.Status != "Cancelled")
+                .GroupBy(b => b.Facility.Name)
+                .Select(g => new { RoomName = g.Key, Count = g.Count() })
+                .OrderByDescending(x => x.Count)
+                .FirstOrDefault();
+
+            if (topRoom != null)
+            {
+                model.PopularRoomName = topRoom.RoomName;
+                model.PopularRoomBookings = topRoom.Count;
+            }
+
+            // ---- Today's overall occupancy (details live on the Statistics page) ----
+            double overallOccupancy;
+            BuildRoomOccupancies(today, out overallOccupancy);
+            model.OverallOccupancyPercent = overallOccupancy;
+
+            return View(model);
+        }
+
+        private decimal SumPaid(DateTime fromInclusive, DateTime toExclusive)
+        {
+            return db.Payments
+                .Where(p => p.Status == "Paid" && p.CreatedAt >= fromInclusive && p.CreatedAt < toExclusive)
+                .Select(p => (decimal?)p.Amount)
+                .Sum() ?? 0m;
+        }
+
+        // Per-room occupancy for today: booked hours / operating hours.
+        private List<RoomOccupancyItem> BuildRoomOccupancies(DateTime today, out double overallPercent)
+        {
+            var tomorrow = today.AddDays(1);
+            var result = new List<RoomOccupancyItem>();
+
+            string todayName = today.DayOfWeek.ToString(); // "Monday", ...
+            var hours = db.OperatingHours
+                .Where(o => o.DayOfWeek == todayName)
+                .ToList()
+                .GroupBy(o => o.FacilityId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var activeRooms = db.Facilities
+                .Where(f => f.Status != null && (f.Status.ToLower() == "available" || f.Status.ToLower() == "active"))
+                .OrderBy(f => f.Name)
+                .Select(f => new { f.FacilityId, f.Name, f.Type })
+                .ToList();
+
+            var bookedToday = db.Bookings
+                .Where(b => b.BookingDay >= today && b.BookingDay < tomorrow && b.Status != "Cancelled")
+                .Select(b => new { b.FacilityId, b.StartTime, b.EndTime })
+                .ToList();
+
+            double totalBooked = 0, totalOpen = 0;
+
+            foreach (var room in activeRooms)
+            {
+                TimeSpan open = new TimeSpan(8, 0, 0);
+                TimeSpan close = new TimeSpan(20, 0, 0);
+                bool closed = false;
+
+                OperatingHour oh;
+                if (hours.TryGetValue(room.FacilityId, out oh))
+                {
+                    closed = oh.IsClosed || !oh.OpenTime.HasValue || !oh.CloseTime.HasValue;
+                    if (!closed)
+                    {
+                        open = oh.OpenTime.Value;
+                        close = oh.CloseTime.Value;
+                    }
+                }
+
+                double openHours = closed ? 0 : Math.Max(0, (close - open).TotalHours);
+                double bookedHours = 0;
+
+                if (!closed && openHours > 0)
+                {
+                    foreach (var bk in bookedToday.Where(x => x.FacilityId == room.FacilityId))
+                    {
+                        var start = bk.StartTime < open ? open : bk.StartTime;
+                        var end = bk.EndTime > close ? close : bk.EndTime;
+                        if (end > start) bookedHours += (end - start).TotalHours;
+                    }
+                    bookedHours = Math.Min(bookedHours, openHours);
+                }
+
+                result.Add(new RoomOccupancyItem
+                {
+                    FacilityId = room.FacilityId,
+                    RoomName = room.Name,
+                    RoomType = room.Type,
+                    BookedHours = Math.Round(bookedHours, 1),
+                    OpenHours = Math.Round(openHours, 1),
+                    Percent = openHours > 0 ? Math.Round(bookedHours / openHours * 100, 1) : 0,
+                    ClosedToday = closed
+                });
+
+                totalBooked += bookedHours;
+                totalOpen += openHours;
+            }
+
+            overallPercent = totalOpen > 0 ? Math.Round(totalBooked / totalOpen * 100, 1) : 0;
+            return result;
+        }
+
+        // Unique members and bookings per day for the last N days (today included).
+        private List<DailyVisitorItem> BuildDailyVisitors(DateTime today, int days)
+        {
+            var tomorrow = today.AddDays(1);
+            var rangeStart = today.AddDays(-(days - 1));
+
+            var visitRows = db.Bookings
+                .Where(b => b.BookingDay >= rangeStart && b.BookingDay < tomorrow
+                            && (b.Status == "Confirmed" || b.Status == "Completed"))
+                .Select(b => new { b.BookingDay, b.RoleId })
+                .ToList();
+
+            var result = new List<DailyVisitorItem>();
+
+            for (int i = days - 1; i >= 0; i--)
+            {
+                var day = today.AddDays(-i);
+                var rows = visitRows.Where(r => r.BookingDay.Date == day).ToList();
+                result.Add(new DailyVisitorItem
+                {
+                    Day = day,
+                    Visitors = rows.Select(r => r.RoleId).Distinct().Count(),
+                    Bookings = rows.Count
+                });
+            }
+
+            return result;
+        }
+
+        // GET: Admin/Members
+        public ActionResult Members(string q)
+        {
+            var query = db.Roles.Where(r => r.RoleName != MyConstants.RoleAdmin);
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var term = q.Trim();
+                query = query.Where(r => r.Name.Contains(term) || r.Email.Contains(term));
+            }
+
+            var members = query
+                .Select(r => new MemberListItem
+                {
+                    RoleId = r.RoleId,
+                    Name = r.Name,
+                    Email = r.Email,
+                    TotalBookings = db.Bookings.Count(b => b.RoleId == r.RoleId),
+                    ConfirmedBookings = db.Bookings.Count(b => b.RoleId == r.RoleId && b.Status == "Confirmed"),
+                    CompletedBookings = db.Bookings.Count(b => b.RoleId == r.RoleId && b.Status == "Completed"),
+                    CancelledBookings = db.Bookings.Count(b => b.RoleId == r.RoleId && b.Status == "Cancelled"),
+                    TotalSpent = db.Payments
+                        .Where(p => p.RoleId == r.RoleId && p.Status == "Paid")
+                        .Select(p => (decimal?)p.Amount)
+                        .Sum() ?? 0m,
+                    LastBookingDay = db.Bookings
+                        .Where(b => b.RoleId == r.RoleId)
+                        .Select(b => (DateTime?)b.BookingDay)
+                        .Max()
+                })
+                .OrderByDescending(m => m.TotalBookings)
+                .ThenBy(m => m.Name)
+                .ToList();
+
+            var model = new AdminMembersViewModel
+            {
+                Query = q,
+                TotalMembers = members.Count,
+                TotalBookings = members.Sum(m => m.TotalBookings),
+                Members = members
+            };
+
+            return View(model);
+        }
+
+        // GET: Admin/MemberDetails/5
+        public ActionResult MemberDetails(int id)
+        {
+            var member = db.Roles.FirstOrDefault(r => r.RoleId == id && r.RoleName != MyConstants.RoleAdmin);
+            if (member == null)
+                return HttpNotFound();
+
+            var bookings = db.Bookings
+                .Where(b => b.RoleId == id)
+                .OrderByDescending(b => b.BookingDay)
+                .ThenByDescending(b => b.BookingId)
+                .Select(b => new MemberBookingItem
+                {
+                    BookingId = b.BookingId,
+                    FacilityName = b.Facility.Name,
+                    BookingDay = b.BookingDay,
+                    StartTime = b.StartTime,
+                    EndTime = b.EndTime,
+                    Status = b.Status,
+                    PaymentAmount = b.Payment.Amount,
+                    PaymentStatus = b.Payment.Status
+                })
+                .ToList();
+
+            var model = new AdminMemberDetailsViewModel
+            {
+                RoleId = member.RoleId,
+                Name = member.Name,
+                Email = member.Email,
+                Bookings = bookings,
+                TotalBookings = bookings.Count,
+                PendingBookings = bookings.Count(b => b.Status == "Pending"),
+                ConfirmedBookings = bookings.Count(b => b.Status == "Confirmed"),
+                CompletedBookings = bookings.Count(b => b.Status == "Completed"),
+                CancelledBookings = bookings.Count(b => b.Status == "Cancelled"),
+                TotalSpent = db.Payments
+                    .Where(p => p.RoleId == id && p.Status == "Paid")
+                    .Select(p => (decimal?)p.Amount)
+                    .Sum() ?? 0m,
+                UnreadNotifications = db.Notifications.Count(n => n.RoleId == id && n.Status == "Unread")
+            };
 
             return View(model);
         }
@@ -63,21 +306,13 @@ namespace ourwebpage.Controllers
         public ActionResult Statistics()
         {
             var today = DateTime.Today;
-            var tomorrow = today.AddDays(1);
 
             int totalRooms = db.Facilities.Count();
             int availableRooms = db.Facilities.Count(f => f.Status != null && (f.Status.ToLower() == "available" || f.Status.ToLower() == "active"));
             int unavailableRooms = totalRooms - availableRooms;
 
-            int bookedRoomsToday = db.Bookings
-                .Where(b => b.BookingDay >= today && b.BookingDay < tomorrow && b.Status != "Cancelled")
-                .Select(b => b.FacilityId)
-                .Distinct()
-                .Count();
-
-            double occupancyRate = totalRooms > 0
-                ? Math.Round((double)bookedRoomsToday / totalRooms * 100, 1)
-                : 0.0;
+            double occupancyRate;
+            var roomOccupancies = BuildRoomOccupancies(today, out occupancyRate);
 
             var popularRooms = db.Bookings
                 .Where(b => b.Status != "Cancelled")
@@ -95,6 +330,8 @@ namespace ourwebpage.Controllers
             var model = new AdminStatisticsViewModel
             {
                 OccupancyRate = occupancyRate,
+                RoomOccupancies = roomOccupancies,
+                DailyVisitors = BuildDailyVisitors(today, 14),
                 AvailableRoomsCount = availableRooms,
                 UnavailableRoomsCount = unavailableRooms,
                 PopularRoomNames = popularRooms.Select(x => x.RoomName ?? "Unknown Room").ToList(),
@@ -115,13 +352,18 @@ namespace ourwebpage.Controllers
         }
 
         // GET: Admin/Reservations
+        // With no query string the page shows TODAY's reservations; any filter (even "all dates") overrides that.
         public ActionResult Reservations(DateTime? bookingDate, int? facilityId, string status)
         {
-            var query = db.Bookings
-                .Include(b => b.Facility)
-                .Include(b => b.Payment)
-                .Include(b => b.RoleUser)
-                .AsQueryable();
+            var now = DateTime.Now;
+            var today = now.Date;
+
+            if (Request.QueryString.Count == 0)
+            {
+                bookingDate = today;
+            }
+
+            var query = db.Bookings.AsQueryable();
 
             if (bookingDate.HasValue)
             {
@@ -140,29 +382,15 @@ namespace ourwebpage.Controllers
                 query = query.Where(b => b.Status == status);
             }
 
-            var reservations = query
-                .OrderByDescending(b => b.BookingDay)
-                .ThenByDescending(b => b.BookingId)
-                .Select(b => new AdminReservationItem
-                {
-                    BookingId = b.BookingId,
-                    FacilityId = b.FacilityId,
-                    FacilityName = b.Facility != null ? b.Facility.Name : "Room #" + b.FacilityId,
-                    UserName = b.RoleUser != null && !string.IsNullOrEmpty(b.RoleUser.Name) ? b.RoleUser.Name : "Role #" + b.RoleId,
-                    BookingDay = b.BookingDay,
-                    StartTime = b.StartTime,
-                    EndTime = b.EndTime,
-                    Status = b.Status,
-                    PaymentAmount = b.Payment != null ? (decimal?)b.Payment.Amount : null,
-                    PaymentStatus = b.Payment != null ? b.Payment.Status : "Unpaid"
-                })
-                .ToList();
+            var reservations = LoadReservationItems(query, now);
 
             var model = new AdminReservationFilterViewModel
             {
                 BookingDate = bookingDate,
                 FacilityId = facilityId,
                 Status = status ?? "All",
+                IsToday = bookingDate.HasValue && bookingDate.Value.Date == today,
+                ActiveNowCount = reservations.Count(r => r.IsActiveNow),
                 Facilities = db.Facilities
                     .OrderBy(f => f.Name)
                     .Select(f => new SelectListItem
@@ -172,16 +400,80 @@ namespace ourwebpage.Controllers
                     })
                     .ToList(),
                 Statuses = new[] { "All", "Pending", "Confirmed", "Completed", "Cancelled" }
-                    .Select(s => new SelectListItem
+                    .Select(st => new SelectListItem
                     {
-                        Value = s,
-                        Text = s
+                        Value = st,
+                        Text = st
                     })
                     .ToList(),
                 Reservations = reservations
             };
 
             return View(model);
+        }
+
+        // Loads reservation rows with member/payment info, equipment and a time-based state.
+        private List<TodayBookingItem> LoadReservationItems(IQueryable<Booking> source, DateTime now)
+        {
+            var today = now.Date;
+            var nowTime = now.TimeOfDay;
+
+            var items = source
+                .OrderByDescending(b => b.BookingDay)
+                .ThenBy(b => b.StartTime)
+                .Select(b => new TodayBookingItem
+                {
+                    BookingId = b.BookingId,
+                    FacilityId = b.FacilityId,
+                    BookingDay = b.BookingDay,
+                    FacilityName = b.Facility.Name,
+                    FacilityType = b.Facility.Type,
+                    MemberName = b.RoleUser.Name,
+                    MemberEmail = b.RoleUser.Email,
+                    StartTime = b.StartTime,
+                    EndTime = b.EndTime,
+                    Status = b.Status,
+                    PaymentAmount = b.Payment.Amount,
+                    PaymentStatus = b.Payment.Status,
+                    CheckInAt = b.CheckInAt,
+                    CheckOutAt = b.CheckOutAt
+                })
+                .ToList();
+
+            if (items.Count == 0)
+                return items;
+
+            var ids = items.Select(t => t.BookingId).ToList();
+            var amenityRows = db.BookingAmenities
+                .Where(ba => ids.Contains(ba.BookingId))
+                .Select(ba => new { ba.BookingId, ba.Amenity.AmenityName })
+                .ToList();
+
+            foreach (var t in items)
+            {
+                t.Amenities = amenityRows
+                    .Where(r => r.BookingId == t.BookingId)
+                    .Select(r => r.AmenityName)
+                    .ToList();
+
+                var day = t.BookingDay.Date;
+
+                if (t.Status == "Cancelled")
+                {
+                    t.TimeState = "Cancelled";
+                    t.IsActiveNow = false;
+                    continue;
+                }
+
+                bool finished = t.Status == "Completed" || t.CheckOutAt.HasValue
+                    || day < today || (day == today && t.EndTime <= nowTime);
+                bool started = day < today || (day == today && t.StartTime <= nowTime);
+
+                t.TimeState = finished ? "Finished" : (started ? "In progress" : "Upcoming");
+                t.IsActiveNow = !finished && started && day == today;
+            }
+
+            return items;
         }
 
         // GET: Admin/ReservationDetails/5
@@ -213,7 +505,10 @@ namespace ourwebpage.Controllers
                 PaymentAmount = booking.Payment != null ? (decimal?)booking.Payment.Amount : null,
                 PaymentStatus = booking.Payment != null ? booking.Payment.Status : "Unpaid",
                 PaymentCreatedAt = booking.Payment != null ? (DateTime?)booking.Payment.CreatedAt : null,
-                Amenities = new List<string>()
+                Amenities = db.BookingAmenities
+                    .Where(ba => ba.BookingId == id)
+                    .Select(ba => ba.Amenity.AmenityName)
+                    .ToList()
             };
 
             return View(model);

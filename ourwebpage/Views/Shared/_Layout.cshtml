@@ -24,10 +24,6 @@
 
         <nav>
             <a href="@Url.Action("Index", "Rooms")">Products</a>
-            <a href="#">Solutions</a>
-            <a href="#">Community</a>
-            <a href="#">Resources</a>
-            <a href="#">Pricing</a>
             <a href="@Url.Action("ContactPage", "Home")">Contact</a>
             @if (Request.IsAuthenticated)
             {
@@ -38,12 +34,16 @@
         <div id="topLayer">
             @if (Request.IsAuthenticated)
             {
+                if (!User.IsInRole("Admin"))
+                {
+                    @Html.Action("HeaderIcons", "Notifications")
+                }
                 <span style="align-self: center; font-weight: 600; color: #222; margin-right: 8px;">
                     @User.Identity.Name
                 </span>
                 if (User.IsInRole("Admin"))
                 {
-                    <button id="sign_in_button" onclick="window.location.href='@Url.Action("Index", "Admin")'">Admin Panel</button>
+                    <button id="sign_in_button" onclick="window.location.href='@Url.Action("Index", "Admin")'">Admin Dashboard</button>
                 }
                 using (Html.BeginForm("LogOff", "Account", FormMethod.Post, new { id = "logoutForm", style = "display:inline;" }))
                 {
@@ -150,6 +150,41 @@
 
         #log_in_button {
             background-color: #2B2B2B; /* dark button */
+        }
+
+        .hdr-icons {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-right: 8px;
+        }
+
+        .hdr-icon {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #222;
+            text-decoration: none;
+            font-size: 15px;
+        }
+
+            .hdr-icon:hover,
+            .hdr-icon:focus {
+                color: #3498db;
+                text-decoration: none;
+            }
+
+        .hdr-badge {
+            background-color: #e74c3c;
+            color: #fff;
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1;
+            padding: 3px 6px;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
         }
 
         footer {

@@ -1,0 +1,451 @@
+From 6fa3d62dd746813e14b63b95eec604ba3b3a6fbc Mon Sep 17 00:00:00 2001
+From: dev <dev@example.com>
+Date: Thu, 3 Dec 2026 22:19:00 +0000
+Subject: [PATCH] Move charts and detailed analytics from Dashboard to
+ Statistics; unify occupancy calculation
+
+---
+ ourwebpage/Controllers/AdminController.cs |  89 +++++++++-------
+ ourwebpage/Models/AdminViewModels.cs      |   6 +-
+ ourwebpage/Views/Admin/Dashboard.cshtml   | 122 ++--------------------
+ ourwebpage/Views/Admin/Statistics.cshtml  |  77 ++++++++++++++
+ 4 files changed, 142 insertions(+), 152 deletions(-)
+
+diff --git a/ourwebpage/Controllers/AdminController.cs b/ourwebpage/Controllers/AdminController.cs
+index 1663dba..f0f2546 100644
+--- a/ourwebpage/Controllers/AdminController.cs
++++ b/ourwebpage/Controllers/AdminController.cs
+@@ -77,23 +77,42 @@ namespace ourwebpage.Controllers
+             model.TodaysBookingsCount = todays.Count;
+             model.ActiveNowCount = todays.Count(t => t.IsActiveNow);
+ 
+-            // ---- Popular rooms (all time, cancelled excluded) ----
+-            model.PopularRooms = db.Bookings
++            // ---- Most popular room (all time, cancelled excluded) ----
++            var topRoom = db.Bookings
+                 .Where(b => b.Status != "Cancelled")
+                 .GroupBy(b => b.Facility.Name)
+-                .Select(g => new PopularRoomItem { RoomName = g.Key, BookingCount = g.Count() })
+-                .OrderByDescending(x => x.BookingCount)
+-                .Take(5)
+-                .ToList();
++                .Select(g => new { RoomName = g.Key, Count = g.Count() })
++                .OrderByDescending(x => x.Count)
++                .FirstOrDefault();
+ 
+-            var topRoom = model.PopularRooms.FirstOrDefault();
+             if (topRoom != null)
+             {
+                 model.PopularRoomName = topRoom.RoomName;
+-                model.PopularRoomBookings = topRoom.BookingCount;
++                model.PopularRoomBookings = topRoom.Count;
+             }
+ 
+-            // ---- Room occupancy for today (booked hours / operating hours) ----
++            // ---- Today's overall occupancy (details live on the Statistics page) ----
++            double overallOccupancy;
++            BuildRoomOccupancies(today, out overallOccupancy);
++            model.OverallOccupancyPercent = overallOccupancy;
++
++            return View(model);
++        }
++
++        private decimal SumPaid(DateTime fromInclusive, DateTime toExclusive)
++        {
++            return db.Payments
++                .Where(p => p.Status == "Paid" && p.CreatedAt >= fromInclusive && p.CreatedAt < toExclusive)
++                .Select(p => (decimal?)p.Amount)
++                .Sum() ?? 0m;
++        }
++
++        // Per-room occupancy for today: booked hours / operating hours.
++        private List<RoomOccupancyItem> BuildRoomOccupancies(DateTime today, out double overallPercent)
++        {
++            var tomorrow = today.AddDays(1);
++            var result = new List<RoomOccupancyItem>();
++
+             string todayName = today.DayOfWeek.ToString(); // "Monday", ...
+             var hours = db.OperatingHours
+                 .Where(o => o.DayOfWeek == todayName)
+@@ -136,16 +155,16 @@ namespace ourwebpage.Controllers
+ 
+                 if (!closed && openHours > 0)
+                 {
+-                    foreach (var b in bookedToday.Where(x => x.FacilityId == room.FacilityId))
++                    foreach (var bk in bookedToday.Where(x => x.FacilityId == room.FacilityId))
+                     {
+-                        var s = b.StartTime < open ? open : b.StartTime;
+-                        var e = b.EndTime > close ? close : b.EndTime;
+-                        if (e > s) bookedHours += (e - s).TotalHours;
++                        var start = bk.StartTime < open ? open : bk.StartTime;
++                        var end = bk.EndTime > close ? close : bk.EndTime;
++                        if (end > start) bookedHours += (end - start).TotalHours;
+                     }
+                     bookedHours = Math.Min(bookedHours, openHours);
+                 }
+ 
+-                model.RoomOccupancies.Add(new RoomOccupancyItem
++                result.Add(new RoomOccupancyItem
+                 {
+                     FacilityId = room.FacilityId,
+                     RoomName = room.Name,
+@@ -160,21 +179,29 @@ namespace ourwebpage.Controllers
+                 totalOpen += openHours;
+             }
+ 
+-            model.OverallOccupancyPercent = totalOpen > 0 ? Math.Round(totalBooked / totalOpen * 100, 1) : 0;
++            overallPercent = totalOpen > 0 ? Math.Round(totalBooked / totalOpen * 100, 1) : 0;
++            return result;
++        }
++
++        // Unique members and bookings per day for the last N days (today included).
++        private List<DailyVisitorItem> BuildDailyVisitors(DateTime today, int days)
++        {
++            var tomorrow = today.AddDays(1);
++            var rangeStart = today.AddDays(-(days - 1));
+ 
+-            // ---- Day-by-day visitors (last 14 days) ----
+-            var rangeStart = today.AddDays(-13);
+             var visitRows = db.Bookings
+                 .Where(b => b.BookingDay >= rangeStart && b.BookingDay < tomorrow
+                             && (b.Status == "Confirmed" || b.Status == "Completed"))
+                 .Select(b => new { b.BookingDay, b.RoleId })
+                 .ToList();
+ 
+-            for (int i = 13; i >= 0; i--)
++            var result = new List<DailyVisitorItem>();
++
++            for (int i = days - 1; i >= 0; i--)
+             {
+                 var day = today.AddDays(-i);
+                 var rows = visitRows.Where(r => r.BookingDay.Date == day).ToList();
+-                model.DailyVisitors.Add(new DailyVisitorItem
++                result.Add(new DailyVisitorItem
+                 {
+                     Day = day,
+                     Visitors = rows.Select(r => r.RoleId).Distinct().Count(),
+@@ -182,15 +209,7 @@ namespace ourwebpage.Controllers
+                 });
+             }
+ 
+-            return View(model);
+-        }
+-
+-        private decimal SumPaid(DateTime fromInclusive, DateTime toExclusive)
+-        {
+-            return db.Payments
+-                .Where(p => p.Status == "Paid" && p.CreatedAt >= fromInclusive && p.CreatedAt < toExclusive)
+-                .Select(p => (decimal?)p.Amount)
+-                .Sum() ?? 0m;
++            return result;
+         }
+ 
+         // GET: Admin/Members
+@@ -287,21 +306,13 @@ namespace ourwebpage.Controllers
+         public ActionResult Statistics()
+         {
+             var today = DateTime.Today;
+-            var tomorrow = today.AddDays(1);
+ 
+             int totalRooms = db.Facilities.Count();
+             int availableRooms = db.Facilities.Count(f => f.Status != null && (f.Status.ToLower() == "available" || f.Status.ToLower() == "active"));
+             int unavailableRooms = totalRooms - availableRooms;
+ 
+-            int bookedRoomsToday = db.Bookings
+-                .Where(b => b.BookingDay >= today && b.BookingDay < tomorrow && b.Status != "Cancelled")
+-                .Select(b => b.FacilityId)
+-                .Distinct()
+-                .Count();
+-
+-            double occupancyRate = totalRooms > 0
+-                ? Math.Round((double)bookedRoomsToday / totalRooms * 100, 1)
+-                : 0.0;
++            double occupancyRate;
++            var roomOccupancies = BuildRoomOccupancies(today, out occupancyRate);
+ 
+             var popularRooms = db.Bookings
+                 .Where(b => b.Status != "Cancelled")
+@@ -319,6 +330,8 @@ namespace ourwebpage.Controllers
+             var model = new AdminStatisticsViewModel
+             {
+                 OccupancyRate = occupancyRate,
++                RoomOccupancies = roomOccupancies,
++                DailyVisitors = BuildDailyVisitors(today, 14),
+                 AvailableRoomsCount = availableRooms,
+                 UnavailableRoomsCount = unavailableRooms,
+                 PopularRoomNames = popularRooms.Select(x => x.RoomName ?? "Unknown Room").ToList(),
+diff --git a/ourwebpage/Models/AdminViewModels.cs b/ourwebpage/Models/AdminViewModels.cs
+index 79ea97d..f564966 100644
+--- a/ourwebpage/Models/AdminViewModels.cs
++++ b/ourwebpage/Models/AdminViewModels.cs
+@@ -43,9 +43,6 @@ namespace ourwebpage.Models
+         public double OverallOccupancyPercent { get; set; }
+ 
+         // Lists
+-        public List<PopularRoomItem> PopularRooms { get; set; } = new List<PopularRoomItem>();
+-        public List<RoomOccupancyItem> RoomOccupancies { get; set; } = new List<RoomOccupancyItem>();
+-        public List<DailyVisitorItem> DailyVisitors { get; set; } = new List<DailyVisitorItem>();
+         public List<TodayBookingItem> TodaysBookings { get; set; } = new List<TodayBookingItem>();
+         public List<RecentBookingItem> RecentBookings { get; set; } = new List<RecentBookingItem>();
+     }
+@@ -118,6 +115,9 @@ namespace ourwebpage.Models
+ 
+         public List<string> MonthLabels { get; set; } = new List<string>();
+         public List<decimal> MonthlyRevenues { get; set; } = new List<decimal>();
++
++        public List<RoomOccupancyItem> RoomOccupancies { get; set; } = new List<RoomOccupancyItem>();
++        public List<DailyVisitorItem> DailyVisitors { get; set; } = new List<DailyVisitorItem>();
+     }
+ 
+     public class AdminReservationFilterViewModel
+diff --git a/ourwebpage/Views/Admin/Dashboard.cshtml b/ourwebpage/Views/Admin/Dashboard.cshtml
+index acc5873..ebb703d 100644
+--- a/ourwebpage/Views/Admin/Dashboard.cshtml
++++ b/ourwebpage/Views/Admin/Dashboard.cshtml
+@@ -1,10 +1,8 @@
+ ﻿@model ourwebpage.Models.AdminDashboardViewModel
+-@using Newtonsoft.Json
+ @{
+     ViewBag.Title = "Admin Dashboard";
+     Layout = "~/Views/Shared/_AdminLayout.cshtml";
+ 
+-    Func<double, string> barColor = pct => pct >= 80 ? "bg-danger" : (pct >= 50 ? "bg-warning" : "bg-success");
+ }
+ 
+ <div class="container-fluid py-4">
+@@ -107,91 +105,6 @@
+         </div>
+     </div>
+ 
+-    <div class="row g-4 mb-4">
+-        <!-- Room occupancy today -->
+-        <div class="col-lg-6">
+-            <div class="card shadow-sm h-100">
+-                <div class="card-header bg-white fw-bold">Room Occupancy Today</div>
+-                <div class="card-body">
+-                    @if (Model.RoomOccupancies.Count == 0)
+-                    {
+-                        <p class="text-muted text-center my-3">No active rooms defined yet.</p>
+-                    }
+-                    else
+-                    {
+-                        foreach (var r in Model.RoomOccupancies)
+-                        {
+-                            <div class="mb-3">
+-                                <div class="d-flex justify-content-between small">
+-                                    <span class="fw-semibold">@r.RoomName <span class="text-muted">(@r.RoomType)</span></span>
+-                                    @if (r.ClosedToday)
+-                                    {
+-                                        <span class="text-muted">Closed today</span>
+-                                    }
+-                                    else
+-                                    {
+-                                        <span>@r.Percent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)% &middot; @r.BookedHours / @r.OpenHours h</span>
+-                                    }
+-                                </div>
+-                                <div class="progress" style="height: 10px;">
+-                                    <div class="progress-bar @barColor(r.Percent)" role="progressbar"
+-                                         style="width: @r.Percent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+-                                </div>
+-                            </div>
+-                        }
+-                    }
+-                </div>
+-            </div>
+-        </div>
+-
+-        <!-- Popular rooms -->
+-        <div class="col-lg-6">
+-            <div class="card shadow-sm h-100">
+-                <div class="card-header bg-white fw-bold">Most Popular Rooms</div>
+-                <div class="card-body">
+-                    @if (Model.PopularRooms.Count == 0)
+-                    {
+-                        <p class="text-muted text-center my-3">No booking data yet.</p>
+-                    }
+-                    else
+-                    {
+-                        <canvas id="popularRoomsChart" height="150"></canvas>
+-                    }
+-                </div>
+-            </div>
+-        </div>
+-    </div>
+-
+-    <!-- Day-by-day visitors -->
+-    <div class="card shadow-sm mb-4">
+-        <div class="card-header bg-white fw-bold">Daily Visitors (Last 14 Days)</div>
+-        <div class="card-body">
+-            <div class="row g-4">
+-                <div class="col-lg-8"><canvas id="visitorsChart" height="110"></canvas></div>
+-                <div class="col-lg-4">
+-                    <div class="table-responsive" style="max-height: 280px; overflow-y: auto;">
+-                        <table class="table table-sm align-middle mb-0">
+-                            <thead class="table-light">
+-                                <tr><th>Date</th><th class="text-end">Visitors</th><th class="text-end">Bookings</th></tr>
+-                            </thead>
+-                            <tbody>
+-                                @foreach (var d in Model.DailyVisitors.OrderByDescending(x => x.Day))
+-                                {
+-                                    <tr>
+-                                        <td>@d.Day.ToString("ddd dd.MM")</td>
+-                                        <td class="text-end">@d.Visitors</td>
+-                                        <td class="text-end">@d.Bookings</td>
+-                                    </tr>
+-                                }
+-                            </tbody>
+-                        </table>
+-                    </div>
+-                    <div class="small text-muted mt-2">Visitors = unique members with a confirmed/completed booking that day.</div>
+-                </div>
+-            </div>
+-        </div>
+-    </div>
+-
+     <!-- Today's reservations: summary only, full list is on the Reservations page -->
+     <div class="card shadow-sm">
+         <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
+@@ -206,28 +119,15 @@
+             </a>
+         </div>
+     </div>
+-</div>
+ 
+-@section Scripts {
+-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+-    <script>
+-        const popularNames = @Html.Raw(JsonConvert.SerializeObject(Model.PopularRooms.Select(x => x.RoomName)));
+-        const popularCounts = @Html.Raw(JsonConvert.SerializeObject(Model.PopularRooms.Select(x => x.BookingCount)));
+-        const visitorLabels = @Html.Raw(JsonConvert.SerializeObject(Model.DailyVisitors.Select(x => x.Day.ToString("dd.MM"))));
+-        const visitorCounts = @Html.Raw(JsonConvert.SerializeObject(Model.DailyVisitors.Select(x => x.Visitors)));
+-
+-        if (document.getElementById('popularRoomsChart')) {
+-            new Chart(document.getElementById('popularRoomsChart'), {
+-                type: 'bar',
+-                data: { labels: popularNames, datasets: [{ label: 'Bookings', data: popularCounts, backgroundColor: 'rgba(255, 159, 64, 0.7)' }] },
+-                options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+-            });
+-        }
+-
+-        new Chart(document.getElementById('visitorsChart'), {
+-            type: 'bar',
+-            data: { labels: visitorLabels, datasets: [{ label: 'Visitors', data: visitorCounts, backgroundColor: 'rgba(54, 162, 235, 0.7)' }] },
+-            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+-        });
+-    </script>
+-}
++    <!-- Pointer to detailed charts -->
++    <div class="card shadow-sm mt-4">
++        <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
++            <div>
++                <div class="fw-bold">Charts &amp; detailed analytics</div>
++                <div class="text-muted small">Room occupancy, popular rooms, daily visitors and monthly revenue are on the Statistics page.</div>
++            </div>
++            <a href="@Url.Action("Statistics", "Admin")" class="btn btn-outline-primary btn-sm mt-2 mt-md-0">Open Statistics &rarr;</a>
++        </div>
++    </div>
++</div>
+diff --git a/ourwebpage/Views/Admin/Statistics.cshtml b/ourwebpage/Views/Admin/Statistics.cshtml
+index adbb982..a65d7a2 100644
+--- a/ourwebpage/Views/Admin/Statistics.cshtml
++++ b/ourwebpage/Views/Admin/Statistics.cshtml
+@@ -70,6 +70,71 @@
+                 </div>
+             </div>
+         </div>
++
++        <!-- 5. Room Occupancy Today (per room) -->
++        <div class="col-lg-6">
++            <div class="card shadow-sm h-100">
++                <div class="card-header bg-white fw-bold">Room Occupancy Today (booked hours / open hours)</div>
++                <div class="card-body">
++                    @if (Model.RoomOccupancies.Count == 0)
++                    {
++                    <p class="text-muted text-center my-3">No active rooms defined yet.</p>
++                    }
++                    else
++                    {
++                        foreach (var r in Model.RoomOccupancies)
++                        {
++                            string pct = r.Percent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
++                            string barClass = r.Percent >= 80 ? "bg-danger" : (r.Percent >= 50 ? "bg-warning" : "bg-success");
++                    <div class="mb-3">
++                        <div class="d-flex justify-content-between small">
++                            <span class="fw-semibold">@r.RoomName <span class="text-muted">(@r.RoomType)</span></span>
++                            @if (r.ClosedToday)
++                            {
++                            <span class="text-muted">Closed today</span>
++                            }
++                            else
++                            {
++                            <span>@pct% &middot; @r.BookedHours / @r.OpenHours h</span>
++                            }
++                        </div>
++                        <div class="progress" style="height: 10px;">
++                            <div class="progress-bar @barClass" role="progressbar" style="width: @pct%"></div>
++                        </div>
++                    </div>
++                        }
++                    }
++                </div>
++            </div>
++        </div>
++
++        <!-- 6. Daily Visitors (last 14 days) -->
++        <div class="col-lg-6">
++            <div class="card shadow-sm h-100">
++                <div class="card-header bg-white fw-bold">Daily Visitors (Last 14 Days)</div>
++                <div class="card-body">
++                    <canvas id="visitorsChart" height="130"></canvas>
++                    <div class="table-responsive mt-3" style="max-height: 220px; overflow-y: auto;">
++                        <table class="table table-sm align-middle mb-0">
++                            <thead class="table-light">
++                                <tr><th>Date</th><th class="text-end">Visitors</th><th class="text-end">Bookings</th></tr>
++                            </thead>
++                            <tbody>
++                                @foreach (var d in Model.DailyVisitors.OrderByDescending(x => x.Day))
++                                {
++                                <tr>
++                                    <td>@d.Day.ToString("ddd dd.MM")</td>
++                                    <td class="text-end">@d.Visitors</td>
++                                    <td class="text-end">@d.Bookings</td>
++                                </tr>
++                                }
++                            </tbody>
++                        </table>
++                    </div>
++                    <div class="small text-muted mt-2">Visitors = unique members with a confirmed/completed booking that day.</div>
++                </div>
++            </div>
++        </div>
+     </div>
+ </div>
+ 
+@@ -81,6 +146,8 @@
+     const popularRoomCounts = @Html.Raw(JsonConvert.SerializeObject(Model.PopularRoomCounts));
+     const availableRooms = @Model.AvailableRoomsCount;
+     const unavailableRooms = @Model.UnavailableRoomsCount;
++    const visitorLabels = @Html.Raw(JsonConvert.SerializeObject(Model.DailyVisitors.Select(x => x.Day.ToString("dd.MM"))));
++    const visitorCounts = @Html.Raw(JsonConvert.SerializeObject(Model.DailyVisitors.Select(x => x.Visitors)));
+     const occupancyRate = @Model.OccupancyRate.ToString(System.Globalization.CultureInfo.InvariantCulture);
+ 
+     // 1. Monthly Revenue (Bar)
+@@ -144,4 +211,14 @@
+         },
+         options: { responsive: true }
+     });
++
++    // 5. Daily Visitors (Bar)
++    new Chart(document.getElementById('visitorsChart'), {
++        type: 'bar',
++        data: {
++            labels: visitorLabels,
++            datasets: [{ label: 'Visitors', data: visitorCounts, backgroundColor: 'rgba(54, 162, 235, 0.7)' }]
++        },
++        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
++    });
+ </script>
+\ No newline at end of file
+-- 
+2.43.0
+

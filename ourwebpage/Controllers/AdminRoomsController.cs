@@ -109,6 +109,8 @@ namespace ourwebpage.Controllers
 
                 _context.SaveChanges();
 
+                NotifyMembersAboutNewRoom(facility);
+
                 TempData["SuccessMessage"] =
                     "Room created successfully.";
 
@@ -321,6 +323,49 @@ namespace ourwebpage.Controllers
                 "Room deleted successfully.";
 
             return RedirectToAction("Index");
+        }
+
+        // Sends an in-app notification to every member when a new room goes live.
+        private void NotifyMembersAboutNewRoom(Facility facility)
+        {
+            try
+            {
+                if (!string.Equals(facility.Status, "available", StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                var memberIds = _context.Roles
+                    .Where(r => r.RoleName != MyConstants.RoleAdmin)
+                    .Select(r => r.RoleId)
+                    .ToList();
+
+                if (memberIds.Count == 0)
+                {
+                    return;
+                }
+
+                var now = DateTime.Now;
+                string message = string.Format(
+                    "A new room has just been added: {0} ({1}, capacity {2}, {3:N2} {4}). Book it now!",
+                    facility.Name, facility.Type, facility.Capacity, facility.Price, facility.Currency);
+
+                _context.Notifications.AddRange(memberIds.Select(id => new Notification
+                {
+                    RoleId = id,
+                    Title = "New Room Available",
+                    Message = message,
+                    Date = now.Date,
+                    Time = now.TimeOfDay,
+                    Status = "Unread"
+                }));
+
+                _context.SaveChanges();
+            }
+            catch (Exception)
+            {
+                // The room itself is already saved; a notification failure must not break room creation.
+            }
         }
 
         private void ValidateFacility(Facility facility)

@@ -24,7 +24,7 @@
         #sidebar-wrapper {
             min-width: 250px;
             max-width: 250px;
-            background-color: #1e293b;
+            background-color: #69432B;
             color: #fff;
             transition: margin 0.25s ease-out;
         }
@@ -51,7 +51,7 @@
 
                 #sidebar-wrapper .list-group-item:hover,
                 #sidebar-wrapper .list-group-item.active {
-                    background-color: #334155;
+                    background-color: #F5E6A7;
                     color: #ffffff;
                     border-left: 4px solid #3b82f6;
                 }
@@ -76,6 +76,32 @@
                 margin-left: 0;
             }
         }
+        
+        .btn-primary {
+            --bs-btn-bg: #69432B;
+            --bs-btn-border-color: #69432B;
+            --bs-btn-hover-bg: #54351F;
+            --bs-btn-hover-border-color: #54351F;
+            --bs-btn-active-bg: #54351F;
+            --bs-btn-active-border-color: #54351F;
+            --bs-btn-disabled-bg: #69432B;
+            --bs-btn-disabled-border-color: #69432B;
+            --bs-btn-focus-shadow-rgb: 105, 67, 43;
+        }
+
+        .btn-outline-primary {
+            --bs-btn-color: #69432B;
+            --bs-btn-border-color: #69432B;
+            --bs-btn-hover-bg: #69432B;
+            --bs-btn-hover-border-color: #69432B;
+            --bs-btn-hover-color: #ffffff;
+            --bs-btn-active-bg: #69432B;
+            --bs-btn-active-border-color: #69432B;
+            --bs-btn-active-color: #ffffff;
+            --bs-btn-disabled-color: #69432B;
+            --bs-btn-disabled-border-color: #69432B;
+            --bs-btn-focus-shadow-rgb: 105, 67, 43;
+        }
     </style>
     @RenderSection("Styles", required: false)
 </head>
@@ -97,6 +123,11 @@
             string.Equals(currentController, "Admin", StringComparison.OrdinalIgnoreCase)
             && (string.Equals(currentAction, "Reservations", StringComparison.OrdinalIgnoreCase)
             || string.Equals(currentAction, "ReservationDetails", StringComparison.OrdinalIgnoreCase));
+
+        bool isMembers =
+            string.Equals(currentController, "Admin", StringComparison.OrdinalIgnoreCase)
+            && (string.Equals(currentAction, "Members", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(currentAction, "MemberDetails", StringComparison.OrdinalIgnoreCase));
 
         bool isRoomManagement =
             string.Equals(currentController, "AdminRooms", StringComparison.OrdinalIgnoreCase);
@@ -124,6 +155,10 @@
 
                 <a href="@Url.Action("Reservations", "Admin")" class="list-group-item @(isReservations ? "active" : "")">
                     <i class="bi bi-calendar-check"></i> Reservations
+                </a>
+
+                <a href="@Url.Action("Members", "Admin")" class="list-group-item @(isMembers ? "active" : "")">
+                    <i class="bi bi-people"></i> Members
                 </a>
 
                 <a href="@Url.Action("Index", "AdminRooms")" class="list-group-item @(isRoomManagement ? "active" : "")">

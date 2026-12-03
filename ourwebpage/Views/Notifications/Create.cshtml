@@ -1,5 +1,6 @@
 ﻿@{
     ViewBag.Title = "Admin - Create Notification";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
     var recentNotifications = ViewBag.RecentNotifications as IEnumerable<Notification> ?? Enumerable.Empty<Notification>();
 }
 @model ourwebpage.Models.Notification
