@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Data.Entity;
 using System.Globalization;
 using System.Linq;
@@ -34,7 +35,7 @@ namespace ourwebpage.Controllers
                     .Sum() ?? 0m,
 
                 ActiveRoomsCount = db.Facilities
-                    .Count(f => f.Status.ToLower() == "available" || f.Status.ToLower() == "active"),
+                    .Count(f => f.Status != null && (f.Status.ToLower() == "available" || f.Status.ToLower() == "active")),
 
                 TotalUsersCount = db.Users.Count(),
 
@@ -65,7 +66,7 @@ namespace ourwebpage.Controllers
             var tomorrow = today.AddDays(1);
 
             int totalRooms = db.Facilities.Count();
-            int availableRooms = db.Facilities.Count(f => f.Status.ToLower() == "available" || f.Status.ToLower() == "active");
+            int availableRooms = db.Facilities.Count(f => f.Status != null && (f.Status.ToLower() == "available" || f.Status.ToLower() == "active"));
             int unavailableRooms = totalRooms - availableRooms;
 
             int bookedRoomsToday = db.Bookings
@@ -111,6 +112,172 @@ namespace ourwebpage.Controllers
             }
 
             return View(model);
+        }
+
+        // GET: Admin/Reservations
+        public ActionResult Reservations(DateTime? bookingDate, int? facilityId, string status)
+        {
+            var query = db.Bookings
+                .Include(b => b.Facility)
+                .Include(b => b.Payment)
+                .Include(b => b.RoleUser)
+                .AsQueryable();
+
+            if (bookingDate.HasValue)
+            {
+                var dayStart = bookingDate.Value.Date;
+                var dayEnd = dayStart.AddDays(1);
+                query = query.Where(b => b.BookingDay >= dayStart && b.BookingDay < dayEnd);
+            }
+
+            if (facilityId.HasValue && facilityId.Value > 0)
+            {
+                query = query.Where(b => b.FacilityId == facilityId.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(status) && status != "All")
+            {
+                query = query.Where(b => b.Status == status);
+            }
+
+            var reservations = query
+                .OrderByDescending(b => b.BookingDay)
+                .ThenByDescending(b => b.BookingId)
+                .Select(b => new AdminReservationItem
+                {
+                    BookingId = b.BookingId,
+                    FacilityId = b.FacilityId,
+                    FacilityName = b.Facility != null ? b.Facility.Name : "Room #" + b.FacilityId,
+                    UserName = b.RoleUser != null && !string.IsNullOrEmpty(b.RoleUser.Name) ? b.RoleUser.Name : "Role #" + b.RoleId,
+                    BookingDay = b.BookingDay,
+                    StartTime = b.StartTime,
+                    EndTime = b.EndTime,
+                    Status = b.Status,
+                    PaymentAmount = b.Payment != null ? (decimal?)b.Payment.Amount : null,
+                    PaymentStatus = b.Payment != null ? b.Payment.Status : "Unpaid"
+                })
+                .ToList();
+
+            var model = new AdminReservationFilterViewModel
+            {
+                BookingDate = bookingDate,
+                FacilityId = facilityId,
+                Status = status ?? "All",
+                Facilities = db.Facilities
+                    .OrderBy(f => f.Name)
+                    .Select(f => new SelectListItem
+                    {
+                        Value = f.FacilityId.ToString(),
+                        Text = f.Name
+                    })
+                    .ToList(),
+                Statuses = new[] { "All", "Pending", "Confirmed", "Completed", "Cancelled" }
+                    .Select(s => new SelectListItem
+                    {
+                        Value = s,
+                        Text = s
+                    })
+                    .ToList(),
+                Reservations = reservations
+            };
+
+            return View(model);
+        }
+
+        // GET: Admin/ReservationDetails/5
+        public ActionResult ReservationDetails(int id)
+        {
+            var booking = db.Bookings
+                .Include(b => b.Facility)
+                .Include(b => b.Payment)
+                .Include(b => b.RoleUser)
+                .FirstOrDefault(b => b.BookingId == id);
+
+            if (booking == null)
+                return HttpNotFound();
+
+            var model = new AdminReservationDetailsViewModel
+            {
+                BookingId = booking.BookingId,
+                FacilityId = booking.FacilityId,
+                FacilityName = booking.Facility != null ? booking.Facility.Name : "Room #" + booking.FacilityId,
+                FacilityType = booking.Facility != null ? booking.Facility.Type : "-",
+                UserId = booking.RoleId.ToString(),
+                UserName = booking.RoleUser != null && !string.IsNullOrEmpty(booking.RoleUser.Name) ? booking.RoleUser.Name : "Role #" + booking.RoleId,
+                UserEmail = booking.RoleUser != null && !string.IsNullOrEmpty(booking.RoleUser.Email) ? booking.RoleUser.Email : "-",
+                BookingDay = booking.BookingDay,
+                StartTime = booking.StartTime,
+                EndTime = booking.EndTime,
+                Status = booking.Status,
+                PaymentId = booking.PaymentId,
+                PaymentAmount = booking.Payment != null ? (decimal?)booking.Payment.Amount : null,
+                PaymentStatus = booking.Payment != null ? booking.Payment.Status : "Unpaid",
+                PaymentCreatedAt = booking.Payment != null ? (DateTime?)booking.Payment.CreatedAt : null,
+                Amenities = new List<string>()
+            };
+
+            return View(model);
+        }
+
+        // POST: Admin/ChangeReservationStatus
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ChangeReservationStatus(int bookingId, string newStatus)
+        {
+            var allowedStatuses = new[] { "Pending", "Confirmed", "Completed", "Cancelled" };
+            if (!allowedStatuses.Contains(newStatus))
+            {
+                TempData["ErrorMessage"] = "Invalid reservation status.";
+                return RedirectToAction("ReservationDetails", new { id = bookingId });
+            }
+
+            var booking = db.Bookings.Find(bookingId);
+            if (booking == null)
+                return HttpNotFound();
+
+            booking.Status = newStatus;
+            db.SaveChanges();
+
+            TempData["SuccessMessage"] = $"Reservation #{bookingId} status has been updated to '{newStatus}'.";
+            return RedirectToAction("ReservationDetails", new { id = bookingId });
+        }
+
+        // POST: Admin/CancelReservation
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult CancelReservation(int bookingId, string reason = null)
+        {
+            var booking = db.Bookings
+                .Include(b => b.Facility)
+                .FirstOrDefault(b => b.BookingId == bookingId);
+
+            if (booking == null)
+                return HttpNotFound();
+
+            booking.Status = "Cancelled";
+
+            string facilityName = booking.Facility != null ? booking.Facility.Name : $"Room #{booking.FacilityId}";
+            string cancelMessage = $"Your reservation #{booking.BookingId} for {facilityName} on {booking.BookingDay:dd.MM.yyyy} ({booking.StartTime:hh\\:mm} - {booking.EndTime:hh\\:mm}) has been cancelled by the administrator.";
+            if (!string.IsNullOrWhiteSpace(reason))
+            {
+                cancelMessage += $" Reason: {reason}";
+            }
+
+            var now = DateTime.Now;
+            db.Notifications.Add(new Notification
+            {
+                RoleId = booking.RoleId,
+                Title = "Reservation Cancelled",
+                Message = cancelMessage,
+                Date = now.Date,
+                Time = now.TimeOfDay,
+                Status = "Unread"
+            });
+
+            db.SaveChanges();
+
+            TempData["SuccessMessage"] = $"Reservation #{bookingId} has been cancelled and the user has been notified.";
+            return RedirectToAction("Reservations");
         }
 
         protected override void Dispose(bool disposing)

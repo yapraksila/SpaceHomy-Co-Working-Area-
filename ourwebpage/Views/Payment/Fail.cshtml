@@ -1,0 +1,20 @@
+﻿@{
+    ViewBag.Title = "Payment Failed";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container py-5">
+    <div class="card shadow-sm mx-auto" style="max-width: 540px;">
+        <div class="card-body text-center p-5">
+            <h2 class="text-danger mb-3">Payment Failed</h2>
+            <p class="text-muted mb-4">
+                @ViewBag.FailReason
+            </p>
+
+            <div class="d-flex justify-content-center gap-2">
+                <a href="@Url.Action("Index", "Payment")" class="btn btn-primary">Try Again</a>
+                <a href="@Url.Action("MainPage", "Home")" class="btn btn-outline-secondary">Back to Home</a>
+            </div>
+        </div>
+    </div>
+</div>

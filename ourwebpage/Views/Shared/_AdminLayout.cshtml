@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -89,6 +89,15 @@
             && (string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase)
             || string.Equals(currentAction, "Dashboard", StringComparison.OrdinalIgnoreCase));
 
+        bool isStatistics =
+            string.Equals(currentController, "Admin", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(currentAction, "Statistics", StringComparison.OrdinalIgnoreCase);
+
+        bool isReservations =
+            string.Equals(currentController, "Admin", StringComparison.OrdinalIgnoreCase)
+            && (string.Equals(currentAction, "Reservations", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(currentAction, "ReservationDetails", StringComparison.OrdinalIgnoreCase));
+
         bool isRoomManagement =
             string.Equals(currentController, "AdminRooms", StringComparison.OrdinalIgnoreCase);
 
@@ -98,16 +107,23 @@
     }
 
     <div id="wrapper">
-        <!-- Sol Yan Menü (Sidebar) -->
+        <!-- Left Sidebar -->
         <div id="sidebar-wrapper">
             <div class="sidebar-heading">
                 <i class="bi bi-building"></i> SpaceHomy Admin
             </div>
 
             <div class="list-group list-group-flush my-2">
-
-                <a href="@Url.Action("Index", "Admin")" class="list-group-item @(isDashboard ? "active" : "")">
+                <a href="@Url.Action("Dashboard", "Admin")" class="list-group-item @(isDashboard ? "active" : "")">
                     <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+
+                <a href="@Url.Action("Statistics", "Admin")" class="list-group-item @(isStatistics ? "active" : "")">
+                    <i class="bi bi-bar-chart-line"></i> Statistics
+                </a>
+
+                <a href="@Url.Action("Reservations", "Admin")" class="list-group-item @(isReservations ? "active" : "")">
+                    <i class="bi bi-calendar-check"></i> Reservations
                 </a>
 
                 <a href="@Url.Action("Index", "AdminRooms")" class="list-group-item @(isRoomManagement ? "active" : "")">
@@ -124,18 +140,17 @@
 
                 @using (Html.BeginForm("LogOff", "Account", FormMethod.Post, new { id = "adminLogoutForm" }))
                 {
-                    @Html.AntiForgeryToken()
-                    <a href="javascript:document.getElementById('adminLogoutForm').submit()" class="list-group-item text-danger mt-3">
-                        <i class="bi bi-box-arrow-right"></i> Logout
-                    </a>
+                @Html.AntiForgeryToken()
+                <a href="javascript:document.getElementById('adminLogoutForm').submit()" class="list-group-item text-danger mt-3">
+                    <i class="bi bi-box-arrow-right"></i> Logout
+                </a>
                 }
             </div>
         </div>
 
-        <!-- Sağ Ana İçerik Alanı -->
+        <!-- Right Main Content Area -->
         <div id="page-content-wrapper">
-
-            <!-- Üst Bilgi Çubuğu (Navbar) -->
+            <!-- Top Navbar -->
             <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom px-4 py-3">
                 <button class="btn btn-outline-secondary btn-sm" id="menu-toggle" type="button">
                     <i class="bi bi-list"></i>
@@ -146,7 +161,7 @@
                 </span>
             </nav>
 
-            <!-- Dinamik Sayfa İçeriği -->
+            <!-- Dynamic Page Content -->
             <main class="container-fluid p-4">
                 @RenderBody()
             </main>

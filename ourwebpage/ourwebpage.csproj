@@ -182,10 +182,12 @@
     <Compile Include="Controllers\AdminController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\NotificationsController.cs" />
+    <Compile Include="Controllers\PaymentController.cs" />
     <Compile Include="Controllers\ProfileController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
+    <Compile Include="Helpers\CardValidator.cs" />
     <Compile Include="Migrations\202611231329121_InitialCoworkingSchema.cs" />
     <Compile Include="Migrations\202611231329121_InitialCoworkingSchema.Designer.cs">
       <DependentUpon>202611231329121_InitialCoworkingSchema.cs</DependentUpon>
@@ -223,6 +225,7 @@
     <Compile Include="Models\Notification.cs" />
     <Compile Include="Models\OperatingHours.cs" />
     <Compile Include="Models\Payment.cs" />
+    <Compile Include="Models\PaymentViewModels.cs" />
     <Compile Include="Models\ProfileViewModels.cs" />
     <Compile Include="Models\Role.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -262,6 +265,9 @@
     <Content Include="Views\Admin\Dashboard.cshtml" />
     <Content Include="Views\Cart\Index.cshtml" />
     <Content Include="Views\Booking\Confirm.cshtml" />
+    <Content Include="Views\Payment\Index.cshtml" />
+    <Content Include="Views\Payment\Success.cshtml" />
+    <Content Include="Views\Payment\Fail.cshtml" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>

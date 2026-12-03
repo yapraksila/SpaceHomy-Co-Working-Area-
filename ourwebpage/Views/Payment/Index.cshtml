@@ -1,0 +1,541 @@
+﻿@model ourwebpage.Models.PaymentCheckoutViewModel
+@{
+    ViewBag.Title = "Complete your payment";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .sh-pay-wrapper {
+        background-color: #FAF7F0;
+        color: #3B281C;
+        min-height: 100vh;
+        padding: 2.5rem 0 3.5rem;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    .sh-pay-container {
+        max-width: 1140px;
+        margin: 0 auto;
+        padding: 0 1.25rem;
+    }
+
+    .sh-back-link {
+        color: #6E5341;
+        text-decoration: none;
+        font-size: 0.92rem;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+        .sh-back-link:hover {
+            color: #3B281C;
+        }
+
+    .sh-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin: 0.75rem 0 2rem;
+    }
+
+    .sh-page-title {
+        font-size: 2.25rem;
+        font-weight: 700;
+        color: #3B281C;
+        letter-spacing: -0.5px;
+        margin: 0 0 0.25rem;
+    }
+
+    .sh-page-subtitle {
+        color: #7A6B5D;
+        font-size: 0.98rem;
+        margin: 0;
+    }
+
+    .sh-secure-badge {
+        background-color: #667338;
+        color: #FFFFFF;
+        padding: 0.55rem 1rem;
+        border-radius: 6px;
+        font-size: 0.88rem;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Two-column side-by-side layout matching reference */
+    .sh-checkout-grid {
+        display: grid;
+        grid-template-columns: 1.22fr 1fr;
+        gap: 1.75rem;
+        align-items: start;
+    }
+
+    @@media (max-width: 991px) {
+        .sh-checkout-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .sh-sand-card {
+        background-color: #F4E6A1;
+        border-radius: 10px;
+        padding: 2rem;
+    }
+
+    .sh-section-title {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #3B281C;
+        margin: 0 0 0.25rem;
+    }
+
+    .sh-section-subtitle {
+        font-size: 0.9rem;
+        color: #7A6B5D;
+        margin: 0 0 1.4rem;
+    }
+
+    .sh-method-box {
+        background-color: #FFFDF7;
+        border: 1px solid #DEC98A;
+        border-radius: 8px;
+        padding: 0.85rem 1.1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.35rem;
+    }
+
+    .sh-method-brands {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #7A583E;
+        letter-spacing: 0.4px;
+    }
+
+    .sh-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #3B281C;
+        margin-bottom: 0.45rem;
+        display: block;
+    }
+
+    .sh-input-group {
+        position: relative;
+    }
+
+    .sh-input {
+        background-color: #FFFDF7;
+        border: 1px solid #DEC98A;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        color: #3B281C;
+        width: 100%;
+        box-sizing: border-box;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+        .sh-input:focus {
+            outline: none;
+            border-color: #5D3A24;
+            box-shadow: 0 0 0 3px rgba(93, 58, 36, 0.12);
+            background-color: #FFFFFF;
+        }
+
+        .sh-input::placeholder {
+            color: #A39485;
+        }
+
+    .sh-input-icon {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #8C7B6B;
+        pointer-events: none;
+    }
+
+    .sh-two-col-inputs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1.4rem;
+    }
+
+    @@media (max-width: 575px) {
+        .sh-two-col-inputs {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .sh-pay-btn {
+        background-color: #5D3A24;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 8px;
+        padding: 0.95rem 1.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        width: 100%;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+
+        .sh-pay-btn:hover {
+            background-color: #492C1B;
+        }
+
+    .sh-encrypt-note {
+        color: #7A6B5D;
+        font-size: 0.82rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin: 1rem 0 0;
+    }
+
+    .sh-eyebrow {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.9px;
+        text-transform: uppercase;
+        color: #7A6B5D;
+        margin-bottom: 0.25rem;
+    }
+
+    .sh-room-title {
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: #3B281C;
+        margin: 0 0 0.2rem;
+    }
+
+    .sh-room-meta {
+        font-size: 0.9rem;
+        color: #7A6B5D;
+        margin-bottom: 1.25rem;
+    }
+
+    /* Clean room photo slot to be populated later */
+    .sh-room-photo-slot {
+        border: 1px dashed rgba(59, 40, 28, 0.28);
+        border-radius: 8px;
+        padding: 0.85rem 1rem;
+        background-color: rgba(255, 253, 247, 0.55);
+        color: #7A6B5D;
+        font-size: 0.84rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .sh-divider {
+        border: 0;
+        border-top: 1px solid rgba(59, 40, 28, 0.14);
+        margin: 1.15rem 0;
+    }
+
+    .sh-detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.92rem;
+        margin-bottom: 0.65rem;
+    }
+
+    .sh-detail-label {
+        color: #7A6B5D;
+    }
+
+    .sh-detail-value {
+        font-weight: 600;
+        color: #3B281C;
+    }
+
+    .sh-total-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-top: 0.5rem;
+    }
+
+    .sh-total-label {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #3B281C;
+    }
+
+    .sh-total-amount {
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: #3B281C;
+    }
+
+    .sh-tax-note {
+        font-size: 0.78rem;
+        color: #7A6B5D;
+        margin-top: 2px;
+    }
+
+    .sh-footer-bar {
+        border-top: 1px solid rgba(59, 40, 28, 0.15);
+        margin-top: 3rem;
+        padding-top: 1.25rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        font-size: 0.85rem;
+        color: #7A6B5D;
+    }
+
+    .sh-footer-link {
+        color: #5D3A24;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+        .sh-footer-link:hover {
+            text-decoration: underline;
+        }
+</style>
+
+<div class="sh-pay-wrapper">
+    <div class="sh-pay-container">
+        <!-- Top Navigation & Header -->
+        <a href="javascript:history.back()" class="sh-back-link">
+            <span>←-</span> Back to reservation
+        </a>
+
+        <div class="sh-header-row">
+            <div>
+                <h1 class="sh-page-title">Complete your payment</h1>
+                <p class="sh-page-subtitle">Your next space is one step away.</p>
+            </div>
+            <div class="sh-secure-badge">
+                <i class="bi bi-lock"></i>
+                <span>Secure checkout</span>
+            </div>
+        </div>
+
+        <div class="sh-checkout-grid">
+            <!-- Left Column: Card Details Form -->
+            <div class="sh-sand-card">
+                <h2 class="sh-section-title">Card details</h2>
+                <p class="sh-section-subtitle">Enter your card information to confirm your booking.</p>
+
+                <div class="sh-method-box">
+                    <div class="d-flex align-items-center gap-2 fw-semibold">
+                        <i class="bi bi-credit-card fs-5" style="color:#667338;"></i>
+                        <span>Credit or debit card</span>
+                    </div>
+                    <span class="sh-method-brands">VISA  /  Mastercard</span>
+                </div>
+
+                @using (Html.BeginForm("Process", "Payment", FormMethod.Post, new { id = "paymentForm" }))
+                {
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(true, "", new { @class = "alert alert-danger py-2 small mb-3" })
+
+ <!-- Hidden Model Fields (Preserves all controller data) -->
+                @Html.HiddenFor(m => m.RoleId)
+                @Html.HiddenFor(m => m.TotalAmount)
+                @Html.HiddenFor(m => m.Currency)
+                @Html.HiddenFor(m => m.CustomerName)
+                @Html.HiddenFor(m => m.CustomerEmail)
+                @Html.HiddenFor(m => m.ExpiryMonth, new { id = "ExpiryMonthHidden" })
+                @Html.HiddenFor(m => m.ExpiryYear, new { id = "ExpiryYearHidden" })
+
+                    if (Model.SelectedAmenityIds != null)
+                    {
+                        for (int i = 0; i < Model.SelectedAmenityIds.Count; i++)
+                        {
+                <input type="hidden" name="SelectedAmenityIds[@i]" value="@Model.SelectedAmenityIds[i]" />
+                        }
+                    }
+
+ <!-- Cardholder Name -->
+                <div class="mb-3">
+                    <label class="sh-label" for="CardHolderName">Cardholder name</label>
+                    @Html.TextBoxFor(m => m.CardHolderName, new { @class = "sh-input", placeholder = "Full name on card", autocomplete = "cc-name" })
+                    @Html.ValidationMessageFor(m => m.CardHolderName, "", new { @class = "text-danger small mt-1 d-block" })
+                </div>
+
+ <!-- Card Number -->
+                <div class="mb-3">
+                    <label class="sh-label" for="CardNumberInput">Card number</label>
+                    <div class="sh-input-group">
+                        @Html.TextBoxFor(m => m.CardNumber, new { @class = "sh-input", id = "CardNumberInput", placeholder = "1234 5678 9012 3456", maxlength = "23", autocomplete = "cc-number" })
+                        <i class="bi bi-credit-card sh-input-icon"></i>
+                    </div>
+                    @Html.ValidationMessageFor(m => m.CardNumber, "", new { @class = "text-danger small mt-1 d-block" })
+                </div>
+
+ <!-- Expiry Date (MM / YY) & Security Code (CVV) -->
+                <div class="sh-two-col-inputs">
+                    <div>
+                        <label class="sh-label" for="ExpiryCombined">Expiry date</label>
+                        <input type="text"
+                               id="ExpiryCombined"
+                               class="sh-input"
+                               placeholder="MM / YY"
+                               maxlength="7"
+                               autocomplete="cc-exp"
+                               value="@(Model.ExpiryMonth > 0 && Model.ExpiryYear > 0 ? Model.ExpiryMonth.ToString("00") + " / " + (Model.ExpiryYear % 100).ToString("00") : "")" />
+                        @Html.ValidationMessageFor(m => m.ExpiryMonth, "", new { @class = "text-danger small mt-1 d-block" })
+                        @Html.ValidationMessageFor(m => m.ExpiryYear, "", new { @class = "text-danger small mt-1 d-block" })
+                    </div>
+
+                    <div>
+                        <label class="sh-label" for="Cvv">Security code</label>
+                        <div class="sh-input-group">
+                            @Html.PasswordFor(m => m.Cvv, new { @class = "sh-input", placeholder = "CVV", maxlength = "4", autocomplete = "cc-csc" })
+                            <i class="bi bi-question-circle sh-input-icon" title="3 or 4 digit security code on the back of your card"></i>
+                        </div>
+                        @Html.ValidationMessageFor(m => m.Cvv, "", new { @class = "text-danger small mt-1 d-block" })
+                    </div>
+                </div>
+
+                <button type="submit" class="sh-pay-btn">
+                    Pay ₺@Model.TotalAmount.ToString("N2") & confirm
+                </button>
+
+                <p class="sh-encrypt-note">
+                    <i class="bi bi-lock" style="color:#667338;"></i>
+                    <span>Your card details are encrypted and secure.</span>
+                </p>
+                }
+            </div>
+
+            <!-- Right Column: Reservation Summary -->
+            <div class="sh-sand-card">
+                <div class="sh-eyebrow">YOUR RESERVATION</div>
+
+                @if (Model.CartItems != null && Model.CartItems.Count > 0)
+                {
+                    var firstItem = Model.CartItems[0];
+                <div class="sh-room-title">@firstItem.FacilityName</div>
+                <div class="sh-room-meta">
+                    @(Model.CartItems.Count == 1 ? "Coworking space reservation" : Model.CartItems.Count + " reservations selected")
+                </div>
+
+                <div class="sh-room-photo-slot">
+                    Room photo will be attached here later.
+                </div>
+
+                <hr class="sh-divider" />
+
+                    foreach (var item in Model.CartItems)
+                    {
+                        if (Model.CartItems.Count > 1)
+                        {
+                <div class="fw-semibold small mb-1" style="color:#3B281C;">@item.FacilityName</div>
+                        }
+                <div class="sh-detail-row">
+                    <span class="sh-detail-label">Date</span>
+                    <span class="sh-detail-value">@item.BookingDateText</span>
+                </div>
+                <div class="sh-detail-row">
+                    <span class="sh-detail-label">Time</span>
+                    <span class="sh-detail-value">@item.TimeSlotText</span>
+                </div>
+                        if (item.Price > 0)
+                        {
+                <div class="sh-detail-row">
+                    <span class="sh-detail-label">Item fee</span>
+                    <span class="sh-detail-value">₺@item.Price.ToString("N2")</span>
+                </div>
+                        }
+                        if (Model.CartItems.Count > 1)
+                        {
+                <hr class="sh-divider" />
+                        }
+                    }
+                }
+                else
+                {
+                <div class="sh-room-title">SpaceHomy Reservation</div>
+                <div class="sh-room-meta">@Model.CustomerName (@Model.CustomerEmail)</div>
+
+                <div class="sh-room-photo-slot">
+                    Room photo will be attached here later.
+                </div>
+                }
+
+                <hr class="sh-divider" />
+
+                <div class="sh-detail-row">
+                    <span class="sh-detail-label">Customer</span>
+                    <span class="sh-detail-value">@Model.CustomerName</span>
+                </div>
+
+                <div class="sh-total-row">
+                    <div>
+                        <div class="sh-total-label">Total</div>
+                        <div class="sh-tax-note">All taxes included</div>
+                    </div>
+                    <div class="sh-total-amount">₺@Model.TotalAmount.ToString("N2")</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Footer Bar -->
+        <div class="sh-footer-bar">
+            <span>By confirming, you agree to the booking terms and cancellation policy.</span>
+            <a href="@Url.Action("ContactPage", "Home")" class="sh-footer-link">Need help? Contact us</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        // Format card number as 1234 5678 9012 3456
+        const cardInput = document.getElementById('CardNumberInput');
+        if (cardInput) {
+            cardInput.addEventListener('input', function (e) {
+                let digits = e.target.value.replace(/\D/g, '').substring(0, 16);
+                e.target.value = digits.replace(/(.{4})/g, '$1 ').trim();
+            });
+        }
+
+        // Format MM / YY and sync to hidden ExpiryMonth & ExpiryYear inputs
+        const expiryCombined = document.getElementById('ExpiryCombined');
+        const monthHidden = document.getElementById('ExpiryMonthHidden');
+        const yearHidden = document.getElementById('ExpiryYearHidden');
+
+        function syncExpiry() {
+            if (!expiryCombined) return;
+            let raw = expiryCombined.value.replace(/\D/g, '').substring(0, 4);
+            if (raw.length >= 3) {
+                expiryCombined.value = raw.substring(0, 2) + ' / ' + raw.substring(2, 4);
+            } else {
+                expiryCombined.value = raw;
+            }
+
+            if (raw.length >= 2) {
+                monthHidden.value = parseInt(raw.substring(0, 2), 10) || 0;
+            } else {
+                monthHidden.value = 0;
+            }
+
+            if (raw.length === 4) {
+                yearHidden.value = 2000 + parseInt(raw.substring(2, 4), 10);
+            } else {
+                yearHidden.value = 0;
+            }
+        }
+
+        if (expiryCombined) {
+            expiryCombined.addEventListener('input', syncExpiry);
+            document.getElementById('paymentForm')?.addEventListener('submit', syncExpiry);
+        }
+    })();
+</script>
