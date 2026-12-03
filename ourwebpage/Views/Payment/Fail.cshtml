@@ -1,20 +1,35 @@
-﻿@{
+@model ourwebpage.Models.PaymentResultViewModel
+
+@{
     ViewBag.Title = "Payment Failed";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<div class="container py-5">
-    <div class="card shadow-sm mx-auto" style="max-width: 540px;">
-        <div class="card-body text-center p-5">
-            <h2 class="text-danger mb-3">Payment Failed</h2>
-            <p class="text-muted mb-4">
-                @ViewBag.FailReason
+<link href="~/Content/payment.css" rel="stylesheet" type="text/css" />
+
+<div class="pay-page">
+    <div class="pay-container">
+        <div class="pay-card pay-result">
+
+            <div class="pay-icon bad">&#10005;</div>
+            <h2>Payment Failed</h2>
+            <p>
+                @(ViewBag.Reason ?? "Your payment could not be completed and you were not charged. Your cart has been kept, so you can try again.")
             </p>
 
-            <div class="d-flex justify-content-center gap-2">
-                <a href="@Url.Action("Index", "Payment")" class="btn btn-primary">Try Again</a>
-                <a href="@Url.Action("MainPage", "Home")" class="btn btn-outline-secondary">Back to Home</a>
+            <table class="pay-result-table">
+                <tr><td>Payment no</td><td>#@Model.PaymentId</td></tr>
+                <tr><td>Method</td><td>@Model.PaymentMethod</td></tr>
+                <tr><td>Date</td><td>@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td></tr>
+                <tr><td>Amount</td><td>@Model.Amount.ToString("0.00") @Model.Currency</td></tr>
+                <tr><td>Status</td><td>@Model.Status</td></tr>
+            </table>
+
+            <div class="pay-actions" style="justify-content:center;">
+                <a href="@Url.Action("Index", "Payment")" class="pay-btn">Try Again</a>
+                <a href="@Url.Action("Index", "Cart")" class="pay-btn-outline">Back to Cart</a>
             </div>
+
         </div>
     </div>
 </div>

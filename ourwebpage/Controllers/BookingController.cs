@@ -16,9 +16,6 @@ namespace ourwebpage.Controllers
         private readonly IRoomService roomService =
             new RoomService();
 
-        private readonly ICheckoutService checkoutService =
-            new CheckoutService();
-
         // List all facilities
         [HttpGet]
         public ActionResult Rooms()
@@ -134,102 +131,6 @@ namespace ourwebpage.Controllers
                     openTime = hours.OpenTime.Value.ToString(@"hh\:mm"),
                     closeTime = hours.CloseTime.Value.ToString(@"hh\:mm")
                 }, JsonRequestBehavior.AllowGet);
-            }
-        }
-
-        // Show reservation summary
-        [Authorize]
-        [HttpGet]
-        public ActionResult Confirm()
-        {
-            using (var db = new ApplicationDbContext())
-            {
-                db.Configuration.LazyLoadingEnabled = false;
-                db.Configuration.ProxyCreationEnabled = false;
-
-                string userId = User.Identity.GetUserId();
-
-                var user = db.Users.FirstOrDefault(
-                    u => u.Id == userId);
-
-                if (user == null)
-                {
-                    return HttpNotFound();
-                }
-
-                var role = db.Roles.FirstOrDefault(
-                    r => r.Email == user.Email);
-
-                if (role == null)
-                {
-                    return HttpNotFound();
-                }
-
-                var items = db.CartItems
-                    .Include(c => c.Facility)
-                    .Where(c => c.Cart.RoleId == role.RoleId)
-                    .ToList();
-
-                if (!items.Any())
-                {
-                    return RedirectToAction("Index", "Cart");
-                }
-
-                foreach (var item in items)
-                {
-                    item.CartItemAmenities = db.CartItemAmenities
-                        .Include(a => a.Amenity)
-                        .Where(a => a.CartItemId == item.CartItemId)
-                        .ToList();
-                }
-
-                return View(items);
-            }
-        }
-
-        // Complete simulated payment
-        [Authorize]
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public ActionResult Checkout()
-        {
-            using (var db = new ApplicationDbContext())
-            {
-                string userId = User.Identity.GetUserId();
-
-                var user = db.Users.FirstOrDefault(
-                    u => u.Id == userId);
-
-                if (user == null)
-                {
-                    return HttpNotFound();
-                }
-
-                var role = db.Roles.FirstOrDefault(
-                    r => r.Email == user.Email);
-
-                if (role == null)
-                {
-                    return HttpNotFound();
-                }
-
-                try
-                {
-                    checkoutService.ProcessCheckout(
-                        role.RoleId, "Simulated Payment");
-
-                    TempData["SuccessMessage"] =
-                        "Your reservation has been confirmed.";
-
-                    return RedirectToAction("Index", "Profile");
-                }
-                catch (Exception)
-                {
-                    TempData["ErrorMessage"] =
-                        "Reservation could not be completed. Please check your cart.";
-
-                    return RedirectToAction("Confirm");
-                }
             }
         }
     }
