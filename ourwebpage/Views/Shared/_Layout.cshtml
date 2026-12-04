@@ -7,7 +7,12 @@
 
     <!-- Ortak/Genel CSS dosyaları -->
     <link href="~/Content/bootstrap.min.css" rel="stylesheet" type="text/css" />
-    <script src="~/Scripts/modernizr-2.6.2.js"></script>
+
+    <!-- JavaScript libraries -->
+    <script src="~/Scripts/modernizr-2.8.3.js"></script>
+    <script src="~/Scripts/jquery-3.7.1.min.js"></script>
+    <script src="~/Scripts/jquery.unobtrusive-ajax.min.js"></script>
+    <script src="~/Scripts/bootstrap.min.js"></script>
 </head>
 <body>
     <!-- Shared HEADER  -->
@@ -18,11 +23,7 @@
         </a>
 
         <nav>
-            <a href="#">Products</a>
-            <a href="#">Solutions</a>
-            <a href="#">Community</a>
-            <a href="#">Resources</a>
-            <a href="#">Pricing</a>
+            <a href="@Url.Action("Index", "Rooms")">Products</a>
             <a href="@Url.Action("ContactPage", "Home")">Contact</a>
             @if (Request.IsAuthenticated)
             {
@@ -33,12 +34,16 @@
         <div id="topLayer">
             @if (Request.IsAuthenticated)
             {
+                if (!User.IsInRole("Admin"))
+                {
+                    @Html.Action("HeaderIcons", "Notifications")
+                }
                 <span style="align-self: center; font-weight: 600; color: #222; margin-right: 8px;">
                     @User.Identity.Name
                 </span>
                 if (User.IsInRole("Admin"))
                 {
-                    <button id="sign_in_button" onclick="window.location.href='@Url.Action("Index", "Admin")'">Admin Panel</button>
+                    <button id="sign_in_button" onclick="window.location.href='@Url.Action("Index", "Admin")'">Admin Dashboard</button>
                 }
                 using (Html.BeginForm("LogOff", "Account", FormMethod.Post, new { id = "logoutForm", style = "display:inline;" }))
                 {
@@ -72,9 +77,6 @@
             <p>Check out the frequently asked questions.</p>
         </a>
     </footer>
-
-    <script src="~/Scripts/jquery-1.10.2.min.js"></script>
-    <script src="~/Scripts/bootstrap.min.js"></script>
 
     <style>
         header {
@@ -150,6 +152,41 @@
             background-color: #2B2B2B; /* dark button */
         }
 
+        .hdr-icons {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-right: 8px;
+        }
+
+        .hdr-icon {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #222;
+            text-decoration: none;
+            font-size: 15px;
+        }
+
+            .hdr-icon:hover,
+            .hdr-icon:focus {
+                color: #3498db;
+                text-decoration: none;
+            }
+
+        .hdr-badge {
+            background-color: #e74c3c;
+            color: #fff;
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1;
+            padding: 3px 6px;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
+        }
+
         footer {
             background-color: white; /* bacground color */
             width: 100%;
@@ -185,5 +222,6 @@
             font-weight: 500;
         }
     </style>
+    @RenderSection("Scripts", required: false)
 </body>
 </html>

@@ -1,0 +1,89 @@
+﻿@model ourwebpage.Models.AdminMemberDetailsViewModel
+@{
+    ViewBag.Title = "Member Details";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0">@Model.Name</h2>
+            <div class="text-muted">@Model.Email</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("EditMember", "Admin", new { id = Model.RoleId })" class="btn btn-outline-primary btn-sm">Edit</a>
+            @using (Html.BeginForm("DeleteMember", "Admin", FormMethod.Post, new { onsubmit = "return confirm('Delete this member permanently?');" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("id", Model.RoleId)
+                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+            }
+            <a href="@Url.Action("Members", "Admin")" class="btn btn-outline-secondary btn-sm">&larr; Back to Members</a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Total Bookings</div><div class="fs-4 fw-bold">@Model.TotalBookings</div>
+        </div></div></div>
+        <div class="col-lg-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Pending</div><div class="fs-4 fw-bold">@Model.PendingBookings</div>
+        </div></div></div>
+        <div class="col-lg-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Confirmed</div><div class="fs-4 fw-bold">@Model.ConfirmedBookings</div>
+        </div></div></div>
+        <div class="col-lg-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Completed</div><div class="fs-4 fw-bold">@Model.CompletedBookings</div>
+        </div></div></div>
+        <div class="col-lg-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Cancelled</div><div class="fs-4 fw-bold">@Model.CancelledBookings</div>
+        </div></div></div>
+        <div class="col-lg-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Total Spent</div><div class="fs-5 fw-bold">@Model.TotalSpent.ToString("N2") &#8378;</div>
+        </div></div></div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold">Reservation History</div>
+        <div class="card-body">
+            @if (Model.Bookings.Count == 0)
+            {
+                <div class="alert alert-light text-center text-muted mb-0">This member has no reservations yet.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>#</th><th>Room</th><th>Date</th><th>Time Slot</th><th>Status</th><th class="text-end">Payment</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var b in Model.Bookings)
+                            {
+                                <tr>
+                                    <td>@b.BookingId</td>
+                                    <td>@b.FacilityName</td>
+                                    <td>@b.BookingDay.ToString("dd.MM.yyyy")</td>
+                                    <td>@b.StartTime.ToString(@"hh\:mm") - @b.EndTime.ToString(@"hh\:mm")</td>
+                                    <td><span class="badge bg-secondary">@b.Status</span></td>
+                                    <td class="text-end">@b.PaymentAmount.ToString("N2") &#8378; (@b.PaymentStatus)</td>
+                                    <td class="text-end"><a href="@Url.Action("ReservationDetails", "Admin", new { id = b.BookingId })">View</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

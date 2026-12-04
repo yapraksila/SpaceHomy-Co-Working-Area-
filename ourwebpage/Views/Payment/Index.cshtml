@@ -1,0 +1,188 @@
+@model ourwebpage.Models.PaymentViewModel
+
+@{
+    ViewBag.Title = "Payment";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<link href="~/Content/payment.css" rel="stylesheet" type="text/css" />
+
+<div class="pay-page">
+    <div class="pay-container">
+
+        <div class="pay-header">
+            <h2>Payment</h2>
+            <p>Review your order and enter your card details to complete the reservation.</p>
+        </div>
+
+        <div class="pay-layout">
+
+            @* ---------- Card form ---------- *@
+            <div>
+                <div class="pay-card">
+                    <h3>Card Details</h3>
+
+                    <div class="pay-note">
+                        This is a simulated payment. No real money is charged and card
+                        details are never stored.<br />
+                        Test cards: <strong>4242 4242 4242 4242</strong> (approved),
+                        <strong>4000 0000 0000 0002</strong> (declined). Use any future
+                        expiry date and any 3 digit CVV.
+                    </div>
+
+                    @using (Html.BeginForm("Process", "Payment", FormMethod.Post,
+                        new { id = "payForm", autocomplete = "off", novalidate = "novalidate" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        @Html.ValidationSummary(true)
+
+                        <div class="pay-field">
+                            @Html.LabelFor(m => m.CardHolderName)
+                            @Html.TextBoxFor(m => m.CardHolderName,
+                                new { @class = "pay-input", maxlength = 100, placeholder = "Name on card", autocomplete = "cc-name" })
+                            @Html.ValidationMessageFor(m => m.CardHolderName)
+                        </div>
+
+                        @* Plain inputs on purpose: card number / CVV are never re-rendered from the server *@
+                        <div class="pay-field">
+                            <label for="CardNumber">Card number</label>
+                            <input type="text" id="CardNumber" name="CardNumber" class="pay-input"
+                                   inputmode="numeric" maxlength="23" placeholder="1234 5678 9012 3456"
+                                   autocomplete="cc-number" value="" />
+                            @Html.ValidationMessageFor(m => m.CardNumber)
+                            <span class="pay-error" id="cardNumberError" style="display:none;"></span>
+                        </div>
+
+                        <div class="pay-row">
+                            <div class="pay-field">
+                                <label for="ExpiryDate">Expiry date (MM/YY)</label>
+                                <input type="text" id="ExpiryDate" name="ExpiryDate" class="pay-input"
+                                       inputmode="numeric" maxlength="5" placeholder="MM/YY"
+                                       autocomplete="cc-exp" value="@Model.ExpiryDate" />
+                                @Html.ValidationMessageFor(m => m.ExpiryDate)
+                                <span class="pay-error" id="expiryError" style="display:none;"></span>
+                            </div>
+
+                            <div class="pay-field">
+                                <label for="Cvv">CVV</label>
+                                <input type="password" id="Cvv" name="Cvv" class="pay-input"
+                                       inputmode="numeric" maxlength="4" placeholder="123"
+                                       autocomplete="cc-csc" value="" />
+                                @Html.ValidationMessageFor(m => m.Cvv)
+                                <span class="pay-error" id="cvvError" style="display:none;"></span>
+                            </div>
+                        </div>
+
+                        <div class="pay-actions">
+                            <a href="@Url.Action("Index", "Cart")" class="pay-btn-outline">Back</a>
+                            <button type="submit" id="payButton" class="pay-btn">
+                                Pay @Model.Summary.Total.ToString("0.00") TRY
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @* ---------- Order summary ---------- *@
+            <div>
+                <div class="pay-card">
+                    <h3>Order Summary</h3>
+
+                    @foreach (var item in Model.Summary.Items)
+                    {
+                        <div class="pay-summary-item">
+                            <div class="pay-summary-top">
+                                <span>@item.FacilityName</span>
+                                <span>@item.ItemTotal.ToString("0.00") TRY</span>
+                            </div>
+                            <div class="pay-summary-meta">
+                                @item.BookingDate.ToString("dd.MM.yyyy"),
+                                @item.StartTime.ToString(@"hh\:mm") - @item.EndTime.ToString(@"hh\:mm")
+                                (@item.Hours.ToString("0.##") h x @item.HourlyPrice.ToString("0.00") TRY)
+                            </div>
+                            @foreach (var a in item.Amenities)
+                            {
+                                <div class="pay-summary-meta">+ @a.Name (@a.Price.ToString("0.00") TRY)</div>
+                            }
+                        </div>
+                    }
+
+                    <div class="pay-total">
+                        <span>Total</span>
+                        <span>@Model.Summary.Total.ToString("0.00") TRY</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var form = document.getElementById('payForm');
+    var number = document.getElementById('CardNumber');
+    var expiry = document.getElementById('ExpiryDate');
+    var cvv = document.getElementById('Cvv');
+    var btn = document.getElementById('payButton');
+
+    function digitsOnly(v) { return v.replace(/\D/g, ''); }
+
+    // 1234 5678 ...
+    number.addEventListener('input', function () {
+        var d = digitsOnly(number.value).substring(0, 19);
+        number.value = d.replace(/(.{4})/g, '$1 ').trim();
+    });
+
+    // MM/YY
+    expiry.addEventListener('input', function () {
+        var d = digitsOnly(expiry.value).substring(0, 4);
+        expiry.value = d.length > 2 ? d.substring(0, 2) + '/' + d.substring(2) : d;
+    });
+
+    cvv.addEventListener('input', function () {
+        cvv.value = digitsOnly(cvv.value).substring(0, 4);
+    });
+
+    function luhn(d) {
+        var sum = 0, alt = false;
+        for (var i = d.length - 1; i >= 0; i--) {
+            var n = parseInt(d.charAt(i), 10);
+            if (alt) { n *= 2; if (n > 9) n -= 9; }
+            sum += n; alt = !alt;
+        }
+        return sum % 10 === 0;
+    }
+
+    function show(id, msg) {
+        var el = document.getElementById(id);
+        el.textContent = msg;
+        el.style.display = msg ? 'block' : 'none';
+        return !msg;
+    }
+
+    // The server validates again, this is only for quick feedback
+    form.addEventListener('submit', function (e) {
+        var d = digitsOnly(number.value);
+        var ok = true;
+
+        ok = show('cardNumberError',
+            (d.length < 13 || d.length > 19 || !luhn(d)) ? 'Please enter a valid card number.' : '') && ok;
+
+        var m = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(expiry.value);
+        var expOk = false;
+        if (m) {
+            var end = new Date(2000 + parseInt(m[2], 10), parseInt(m[1], 10), 1);
+            expOk = end > new Date();
+        }
+        ok = show('expiryError', expOk ? '' : 'Expiry date is invalid or the card has expired.') && ok;
+
+        ok = show('cvvError', /^\d{3,4}$/.test(cvv.value) ? '' : 'CVV must be 3 or 4 digits.') && ok;
+
+        if (!ok) { e.preventDefault(); return; }
+
+        btn.disabled = true;               // prevents double submit
+        btn.textContent = 'Processing...';
+    });
+})();
+</script>

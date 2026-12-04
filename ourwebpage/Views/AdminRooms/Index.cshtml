@@ -1,0 +1,78 @@
+﻿@model IEnumerable<ourwebpage.Models.Facility>
+@{
+    ViewBag.Title = "Admin - Manage Rooms";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<link rel="stylesheet" href="@Url.Content("~/Content/admin-rooms.css")" />
+
+<div class="admin-rooms-page">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Room Management</h2>
+        <a href="@Url.Action("Create", "AdminRooms")" class="btn btn-primary">Add New Room</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["WarningMessage"] != null)
+    {
+        <div class="alert alert-warning">@TempData["WarningMessage"]</div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Capacity</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                    <th>Images</th>
+                    <th style="width: 190px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var room in Model)
+                    {
+                        <tr>
+                            <td>@room.FacilityId</td>
+                            <td>@room.Name</td>
+                            <td>@room.Type</td>
+                            <td>@room.Capacity</td>
+                            <td>@room.Price.ToString("0.##") @room.Currency</td>
+                            <td>
+                                <span class="badge text-white @(room.Status == "available" ? "bg-success" : "bg-secondary")">
+                                    @room.Status
+                                </span>
+                            </td>
+                            <td>@(room.FacilityImages != null ? room.FacilityImages.Count : 0)</td>
+                            <td>
+                                <a href="@Url.Action("Edit", "AdminRooms", new { id = room.FacilityId })" class="btn btn-sm btn-warning">Edit</a>
+                                <a href="@Url.Action("Hours", "AdminRooms", new { id = room.FacilityId })" class="btn btn-sm btn-outline-primary">Hours</a>
+                                @using (Html.BeginForm("Delete", "AdminRooms", new { id = room.FacilityId }, FormMethod.Post, new { @class = "d-inline" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete or deactivate this room?');">
+                                        Delete
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">No rooms found.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

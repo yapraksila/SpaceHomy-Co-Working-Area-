@@ -1,0 +1,55 @@
+﻿@model ourwebpage.Models.Facility
+
+@{
+    ViewBag.Title = "Room Details";
+}
+
+<style>
+    .reservation-container {
+        max-width: 1000px;
+        margin: 40px auto;
+        padding: 20px;
+    }
+
+    .room-info {
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        padding: 25px;
+        margin-bottom: 20px;
+    }
+</style>
+
+<div class="reservation-container">
+
+    <!-- Room information -->
+    <div class="room-info">
+
+        <h1>@Model.Name</h1>
+
+        <p>Type: @Model.Type</p>
+
+        <p>Capacity: @Model.Capacity people</p>
+
+        <p>
+            Price: @Model.Price @Model.Currency / hour
+        </p>
+
+        <p>Status: @Model.Status</p>
+
+        @foreach (var image in Model.FacilityImages)
+        {
+            <img src="@Url.Content(image.ImageUrl)"
+                 alt="@Model.Name"
+                 style="width:300px; max-width:100%; border-radius:8px;" />
+        }
+
+    </div>
+
+    <!-- Reservation panel -->
+    @Html.Partial("~/Views/Booking/_BookingPanel.cshtml", Model)
+
+    <br />
+
+    @Html.ActionLink("Back to Rooms", "Rooms", "Booking")
+
+</div>

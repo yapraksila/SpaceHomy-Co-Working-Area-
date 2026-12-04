@@ -1,0 +1,265 @@
+﻿@model ourwebpage.Models.AdminStatisticsViewModel
+@using Newtonsoft.Json
+@{
+    ViewBag.Title = "Statistics";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Statistics & Analytics</h2>
+        <div>
+            <span class="badge bg-primary fs-6 me-2">Today's Occupancy Rate: @Model.OccupancyRate%</span>
+            <a href="@Url.Action("Dashboard", "Admin")" class="btn btn-outline-secondary btn-sm">&larr; Back to Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Check-in / Check-out -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Check-ins Today</div><div class="fs-3 fw-bold">@Model.CheckInsToday</div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Check-outs Today</div><div class="fs-3 fw-bold">@Model.CheckOutsToday</div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Currently Checked In</div><div class="fs-3 fw-bold">@Model.CurrentlyCheckedIn</div>
+        </div></div></div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-bold">Check-in / Check-out Records (last 50)</div>
+        <div class="card-body table-responsive" style="max-height: 360px; overflow-y: auto;">
+            @if (Model.Attendance.Count == 0)
+            {
+                <p class="text-muted text-center mb-0">No check-ins yet.</p>
+            }
+            else
+            {
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Member</th><th>Room</th><th>Reservation</th><th>Check-in</th><th>Check-out</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.Attendance)
+                        {
+                            <tr>
+                                <td>@a.MemberName</td>
+                                <td>@a.RoomName</td>
+                                <td>@a.BookingDay.ToString("dd.MM.yyyy") @a.StartTime.ToString(@"hh\:mm")-@a.EndTime.ToString(@"hh\:mm")</td>
+                                <td>@(a.CheckInAt.HasValue ? a.CheckInAt.Value.ToString("dd.MM.yyyy HH:mm") : "-")</td>
+                                <td>@(a.CheckOutAt.HasValue ? a.CheckOutAt.Value.ToString("dd.MM.yyyy HH:mm") : "-")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- 1. Monthly Revenue Chart -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Monthly Revenue (Last 6 Months - TRY)</div>
+                <div class="card-body">
+                    <canvas id="monthlyRevenueChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Room Availability Status -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Room Availability Status</div>
+                <div class="card-body d-flex flex-column justify-content-center">
+                    @if (Model.AvailableRoomsCount == 0 && Model.UnavailableRoomsCount == 0)
+                    {
+                    <p class="text-muted text-center my-4">No rooms defined yet.</p>
+                    }
+                    else
+                    {
+                    <canvas id="roomAvailabilityChart"></canvas>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Most Popular Rooms -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Most Popular Rooms (By Booking Count)</div>
+                <div class="card-body">
+                    @if (Model.PopularRoomNames == null || Model.PopularRoomNames.Count == 0)
+                    {
+                    <p class="text-muted text-center my-4">No booking data available for chart.</p>
+                    }
+                    else
+                    {
+                    <canvas id="popularRoomsChart" height="140"></canvas>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Daily Occupancy Rate -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Daily Occupancy Rate (@Model.OccupancyRate%)</div>
+                <div class="card-body d-flex justify-content-center">
+                    <div style="max-width: 260px; width: 100%;">
+                        <canvas id="occupancyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Room Occupancy Today (per room) -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Room Occupancy Today (booked hours / open hours)</div>
+                <div class="card-body">
+                    @if (Model.RoomOccupancies.Count == 0)
+                    {
+                    <p class="text-muted text-center my-3">No active rooms defined yet.</p>
+                    }
+                    else
+                    {
+                        foreach (var r in Model.RoomOccupancies)
+                        {
+                            string pct = r.Percent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+                            string barClass = r.Percent >= 80 ? "bg-danger" : (r.Percent >= 50 ? "bg-warning" : "bg-success");
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small">
+                            <span class="fw-semibold">@r.RoomName <span class="text-muted">(@r.RoomType)</span></span>
+                            @if (r.ClosedToday)
+                            {
+                            <span class="text-muted">Closed today</span>
+                            }
+                            else
+                            {
+                            <span>@pct% &middot; @r.BookedHours / @r.OpenHours h</span>
+                            }
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar @barClass" role="progressbar" style="width: @pct%"></div>
+                        </div>
+                    </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. Daily Visitors (last 14 days) -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Daily Visitors (Last 14 Days)</div>
+                <div class="card-body">
+                    <canvas id="visitorsChart" height="130"></canvas>
+                    <div class="table-responsive mt-3" style="max-height: 220px; overflow-y: auto;">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Date</th><th class="text-end">Visitors</th><th class="text-end">Bookings</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var d in Model.DailyVisitors.OrderByDescending(x => x.Day))
+                                {
+                                <tr>
+                                    <td>@d.Day.ToString("ddd dd.MM", new System.Globalization.CultureInfo("en-US"))</td>
+                                    <td class="text-end">@d.Visitors</td>
+                                    <td class="text-end">@d.Bookings</td>
+                                </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="small text-muted mt-2">Visitors = unique members with a confirmed/completed booking that day.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const monthLabels = @Html.Raw(JsonConvert.SerializeObject(Model.MonthLabels));
+    const monthlyRevenues = @Html.Raw(JsonConvert.SerializeObject(Model.MonthlyRevenues));
+    const popularRoomNames = @Html.Raw(JsonConvert.SerializeObject(Model.PopularRoomNames));
+    const popularRoomCounts = @Html.Raw(JsonConvert.SerializeObject(Model.PopularRoomCounts));
+    const availableRooms = @Model.AvailableRoomsCount;
+    const unavailableRooms = @Model.UnavailableRoomsCount;
+    const visitorLabels = @Html.Raw(JsonConvert.SerializeObject(Model.DailyVisitors.Select(x => x.Day.ToString("dd.MM"))));
+    const visitorCounts = @Html.Raw(JsonConvert.SerializeObject(Model.DailyVisitors.Select(x => x.Visitors)));
+    const occupancyRate = @Model.OccupancyRate.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // 1. Monthly Revenue (Bar)
+    new Chart(document.getElementById('monthlyRevenueChart'), {
+        type: 'bar',
+        data: {
+            labels: monthLabels,
+            datasets: [{
+                label: 'Revenue (₺)',
+                data: monthlyRevenues,
+                backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+
+    // 2. Room Availability Status (Doughnut)
+    if (document.getElementById('roomAvailabilityChart')) {
+        new Chart(document.getElementById('roomAvailabilityChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Available Rooms', 'Occupied / Inactive Rooms'],
+                datasets: [{
+                    data: [availableRooms, unavailableRooms],
+                    backgroundColor: ['#198754', '#dc3545']
+                }]
+            },
+            options: { responsive: true }
+        });
+    }
+
+    // 3. Most Popular Rooms (Horizontal Bar)
+    if (document.getElementById('popularRoomsChart')) {
+        new Chart(document.getElementById('popularRoomsChart'), {
+            type: 'bar',
+            data: {
+                labels: popularRoomNames,
+                datasets: [{
+                    label: 'Booking Count',
+                    data: popularRoomCounts,
+                    backgroundColor: 'rgba(255, 159, 64, 0.7)',
+                    borderColor: 'rgba(255, 159, 64, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: { indexAxis: 'y', responsive: true, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+    }
+
+    // 4. Daily Occupancy Rate (Pie)
+    new Chart(document.getElementById('occupancyChart'), {
+        type: 'pie',
+        data: {
+            labels: ['Occupied (%)', 'Available (%)'],
+            datasets: [{
+                data: [occupancyRate, Math.max(0, 100 - occupancyRate)],
+                backgroundColor: ['#0d6efd', '#e9ecef']
+            }]
+        },
+        options: { responsive: true }
+    });
+
+    // 5. Daily Visitors (Bar)
+    new Chart(document.getElementById('visitorsChart'), {
+        type: 'bar',
+        data: {
+            labels: visitorLabels,
+            datasets: [{ label: 'Visitors', data: visitorCounts, backgroundColor: 'rgba(54, 162, 235, 0.7)' }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+</script>

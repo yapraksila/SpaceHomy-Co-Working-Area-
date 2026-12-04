@@ -17,6 +17,12 @@ namespace ourwebpage
         {
             var manager = new ApplicationUserManager(new UserStore<ApplicationUser>(context.Get<ApplicationDbContext>()));
 
+            // Rezervasyonlar e-posta ile eşleştiği için her e-posta tek hesaba ait olmalı
+            manager.UserValidator = new UserValidator<ApplicationUser>(manager)
+            {
+                RequireUniqueEmail = true
+            };
+
             // şifre kurallarını basitleştirme
             manager.PasswordValidator = new PasswordValidator
             {

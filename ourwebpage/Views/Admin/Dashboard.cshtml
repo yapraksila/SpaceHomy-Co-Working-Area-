@@ -1,0 +1,133 @@
+﻿@model ourwebpage.Models.AdminDashboardViewModel
+@{
+    ViewBag.Title = "Admin Dashboard";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0">Dashboard Overview</h2>
+            <div class="text-muted small">@DateTime.Now.ToString("dddd, dd MMMM yyyy", new System.Globalization.CultureInfo("en-US"))</div>
+        </div>
+        <div>
+            <a href="@Url.Action("Members", "Admin")" class="btn btn-outline-secondary btn-sm me-1">Members</a>
+            <a href="@Url.Action("Statistics", "Admin")" class="btn btn-outline-primary btn-sm">View Statistics &rarr;</a>
+        </div>
+    </div>
+
+    <!-- Row 1: key numbers -->
+    <div class="row g-3 mb-3">
+        <div class="col-xl-3 col-md-6">
+            <div class="card shadow-sm border-start border-primary border-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold">Today's Reservations</div>
+                    <div class="fs-2 fw-bold mt-1">@Model.TodaysBookingsCount</div>
+                    <div class="small text-muted">@Model.ActiveNowCount active right now</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card shadow-sm border-start border-success border-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold">This Month's Revenue</div>
+                    <div class="fs-2 fw-bold mt-1">@Model.MonthlyRevenue.ToString("N2") &#8378;</div>
+                    <div class="small text-muted">@Model.CurrentMonthLabel</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card shadow-sm border-start border-warning border-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold">Total Members</div>
+                    <div class="fs-2 fw-bold mt-1">@Model.MemberCount</div>
+                    <a class="small" href="@Url.Action("Members", "Admin")">View member details &rarr;</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card shadow-sm border-start border-info border-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold">Most Popular Room</div>
+                    @if (string.IsNullOrEmpty(Model.PopularRoomName))
+                    {
+                        <div class="fs-5 fw-bold mt-2 text-muted">No bookings yet</div>
+                    }
+                    else
+                    {
+                        <div class="fs-5 fw-bold mt-2">@Model.PopularRoomName</div>
+                        <div class="small text-muted">@Model.PopularRoomBookings bookings</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 2: daily / weekly / monthly / total revenue + overall occupancy -->
+    <div class="row g-3 mb-4">
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small text-uppercase fw-bold">Daily Revenue</div>
+                <div class="fs-5 fw-bold">@Model.DailyRevenue.ToString("N2") &#8378;</div>
+            </div></div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small text-uppercase fw-bold">Weekly Revenue</div>
+                <div class="fs-5 fw-bold">@Model.WeeklyRevenue.ToString("N2") &#8378;</div>
+                <div class="small text-muted">Since Monday</div>
+            </div></div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small text-uppercase fw-bold">Monthly Revenue</div>
+                <div class="fs-5 fw-bold">@Model.MonthlyRevenue.ToString("N2") &#8378;</div>
+            </div></div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small text-uppercase fw-bold">All-time Revenue</div>
+                <div class="fs-5 fw-bold">@Model.TotalRevenue.ToString("N2") &#8378;</div>
+            </div></div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small text-uppercase fw-bold">Active Rooms</div>
+                <div class="fs-5 fw-bold">@Model.ActiveRoomsCount</div>
+            </div></div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small text-uppercase fw-bold">Today's Occupancy</div>
+                <div class="fs-5 fw-bold">@Model.OverallOccupancyPercent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%</div>
+            </div></div>
+        </div>
+    </div>
+
+    <!-- Today's reservations: summary only, full list is on the Reservations page -->
+    <div class="card shadow-sm">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <div class="fw-bold">Today's Reservations</div>
+                <div class="text-muted small">
+                    @Model.TodaysBookingsCount reservation(s) today &middot; @Model.ActiveNowCount active right now
+                </div>
+            </div>
+            <a href="@Url.Action("Reservations", "Admin")" class="btn btn-primary btn-sm mt-2 mt-md-0">
+                Open Today's Reservations &rarr;
+            </a>
+        </div>
+    </div>
+
+    <!-- Pointer to detailed charts -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <div class="fw-bold">Charts &amp; detailed analytics</div>
+                <div class="text-muted small">Room occupancy, popular rooms, daily visitors and monthly revenue are on the Statistics page.</div>
+            </div>
+            <a href="@Url.Action("Statistics", "Admin")" class="btn btn-outline-primary btn-sm mt-2 mt-md-0">Open Statistics &rarr;</a>
+        </div>
+    </div>
+</div>

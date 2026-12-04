@@ -1,0 +1,49 @@
+@model ourwebpage.Models.PaymentResultViewModel
+
+@{
+    ViewBag.Title = "Payment Successful";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<link href="~/Content/payment.css" rel="stylesheet" type="text/css" />
+
+<div class="pay-page">
+    <div class="pay-container">
+        <div class="pay-card pay-result">
+
+            <div class="pay-icon ok">&#10003;</div>
+            <h2>Payment Successful</h2>
+            <p>Your reservation has been confirmed. A confirmation was sent to your notifications.</p>
+
+            <table class="pay-result-table">
+                <tr><td>Payment no</td><td>#@Model.PaymentId</td></tr>
+                <tr><td>Method</td><td>@Model.PaymentMethod</td></tr>
+                <tr><td>Date</td><td>@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td></tr>
+                <tr><td>Amount paid</td><td>@Model.Amount.ToString("0.00") @Model.Currency</td></tr>
+            </table>
+
+            @if (Model.Bookings.Any())
+            {
+                <h3>Your reservations</h3>
+                <table class="pay-result-table">
+                    @foreach (var b in Model.Bookings)
+                    {
+                        <tr>
+                            <td>@b.FacilityName</td>
+                            <td>
+                                @b.BookingDay.ToString("dd.MM.yyyy")
+                                @b.StartTime.ToString(@"hh\:mm") - @b.EndTime.ToString(@"hh\:mm")
+                            </td>
+                        </tr>
+                    }
+                </table>
+            }
+
+            <div class="pay-actions" style="justify-content:center;">
+                <a href="@Url.Action("Index", "Profile")" class="pay-btn">My Reservations</a>
+                <a href="@Url.Action("Index", "Rooms")" class="pay-btn-outline">Browse Rooms</a>
+            </div>
+
+        </div>
+    </div>
+</div>

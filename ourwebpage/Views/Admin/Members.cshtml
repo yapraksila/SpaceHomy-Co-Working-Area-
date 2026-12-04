@@ -1,0 +1,100 @@
+﻿@model ourwebpage.Models.AdminMembersViewModel
+@{
+    ViewBag.Title = "Members";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Members</h2>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("CreateMember", "Admin")" class="btn btn-primary btn-sm">+ New Member</a>
+            <a href="@Url.Action("Dashboard", "Admin")" class="btn btn-outline-secondary btn-sm">&larr; Back to Dashboard</a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="card shadow-sm"><div class="card-body">
+                <div class="text-muted small text-uppercase fw-bold">Total Members</div>
+                <div class="fs-3 fw-bold">@Model.TotalMembers</div>
+            </div></div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card shadow-sm"><div class="card-body">
+                <div class="text-muted small text-uppercase fw-bold">Total Bookings</div>
+                <div class="fs-3 fw-bold">@Model.TotalBookings</div>
+            </div></div>
+        </div>
+    </div>
+
+    <form method="get" action="@Url.Action("Members", "Admin")" class="row g-2 mb-3">
+        <div class="col-md-5">
+            <input type="text" name="q" value="@Model.Query" class="form-control" placeholder="Search by name or email" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Search</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Query))
+            {
+                <a href="@Url.Action("Members", "Admin")" class="btn btn-outline-secondary">Clear</a>
+            }
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            @if (Model.Members.Count == 0)
+            {
+                <div class="alert alert-light text-center text-muted mb-0">No members found.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th class="text-center">Total</th>
+                                <th class="text-center">Confirmed</th>
+                                <th class="text-center">Completed</th>
+                                <th class="text-center">Cancelled</th>
+                                <th class="text-end">Total Spent</th>
+                                <th>Last Booking</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var m in Model.Members)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@m.Name</td>
+                                    <td>@m.Email</td>
+                                    <td class="text-center"><span class="badge bg-primary">@m.TotalBookings</span></td>
+                                    <td class="text-center">@m.ConfirmedBookings</td>
+                                    <td class="text-center">@m.CompletedBookings</td>
+                                    <td class="text-center">@m.CancelledBookings</td>
+                                    <td class="text-end">@m.TotalSpent.ToString("N2") &#8378;</td>
+                                    <td>@(m.LastBookingDay.HasValue ? m.LastBookingDay.Value.ToString("dd.MM.yyyy") : "-")</td>
+                                    <td class="text-end">
+                                        <a class="btn btn-outline-primary btn-sm" href="@Url.Action("MemberDetails", "Admin", new { id = m.RoleId })">Details</a>
+                                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("EditMember", "Admin", new { id = m.RoleId })">Edit</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

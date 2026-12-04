@@ -1,0 +1,18 @@
+﻿<div class="hdr-icons">
+    <a class="hdr-icon" href="@Url.Action("Inbox", "Notifications")" title="Notifications">
+        <span class="glyphicon glyphicon-bell" aria-hidden="true"></span>
+        <span class="hdr-icon-label">Notifications</span>
+        @if ((int)ViewBag.UnreadCount > 0)
+        {
+            <span class="hdr-badge">@(((int)ViewBag.UnreadCount) > 99 ? "99+" : ((int)ViewBag.UnreadCount).ToString())</span>
+        }
+    </a>
+    <a class="hdr-icon" href="@Url.Action("Index", "Cart")" title="Cart">
+        <span class="glyphicon glyphicon-shopping-cart" aria-hidden="true"></span>
+        <span class="hdr-icon-label">Cart</span>
+        @if ((int)ViewBag.CartCount > 0)
+        {
+            <span class="hdr-badge">@(((int)ViewBag.CartCount) > 99 ? "99+" : ((int)ViewBag.CartCount).ToString())</span>
+        }
+    </a>
+</div>

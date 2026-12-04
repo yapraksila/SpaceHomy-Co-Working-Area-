@@ -1,0 +1,147 @@
+﻿@model IEnumerable<ourwebpage.Models.Facility>
+
+@{
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int totalRooms = ViewBag.TotalRooms ?? 0;
+    int pageSize = ViewBag.PageSize ?? 6;
+
+    int firstRoom = totalRooms == 0
+        ? 0
+        : (currentPage - 1) * pageSize + 1;
+
+    int lastRoom = Math.Min(currentPage * pageSize, totalRooms);
+}
+
+@if (Model == null || !Model.Any())
+{
+    <div class="rooms-empty">
+        No rooms found matching your criteria.
+    </div>
+}
+else
+{
+    <div class="rooms-grid">
+
+        @foreach (var room in Model)
+        {
+            var firstImage = room.FacilityImages != null && room.FacilityImages.Any()
+                ? room.FacilityImages.First().ImageUrl
+                : "/Content/images/room-placeholder.jpg";
+
+            var isAvailable = string.Equals(
+                room.Status,
+                "available",
+                System.StringComparison.OrdinalIgnoreCase
+            );
+
+            <div class="room-card">
+
+                <div class="room-card-image">
+
+                    <img src="@Url.Content(firstImage)"
+                         alt="@room.Name"
+                         loading="lazy" />
+
+                    <span class="room-status @(!isAvailable ? "room-status-inactive" : "")">
+                        @(isAvailable ? "Available" : "Inactive")
+                    </span>
+
+                </div>
+
+                <div class="room-card-body">
+
+                    <div class="room-type">
+                        @room.Type
+                    </div>
+
+                    <h3 class="room-card-title">
+                        @room.Name
+                    </h3>
+
+                    <p class="room-capacity">
+                        Capacity: @room.Capacity people
+                    </p>
+
+                    @if (room.Amenities != null && room.Amenities.Any())
+                    {
+                        <div class="room-amenities">
+
+                            @foreach (var amenity in room.Amenities.Take(4))
+                            {
+                                <span class="room-amenity">
+                                    @amenity.AmenityName
+                                </span>
+                            }
+
+                        </div>
+                    }
+
+                    <div class="room-card-footer">
+
+                        <span class="room-price">
+                            @room.Price.ToString("N0") ₺
+                            <small>/ hour</small>
+                        </span>
+
+                        <a href="@Url.Action("Details", "Rooms", new { id = room.FacilityId })"
+                           class="rooms-btn">
+                            View Details
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <div style="text-align:center; margin-top:30px;">
+
+        <p style="margin-bottom:15px;">
+            Showing @firstRoom–@lastRoom of @totalRooms rooms
+        </p>
+
+        @if (totalPages > 1)
+        {
+            <div style="display:flex;
+                        justify-content:center;
+                        align-items:center;
+                        flex-wrap:wrap;
+                        gap:10px;">
+
+                @if (currentPage > 1)
+                {
+                    <button type="button"
+                            class="rooms-btn rooms-btn-outline"
+                            data-page="@(currentPage - 1)">
+                        Previous
+                    </button>
+                }
+
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <button type="button"
+                            class="rooms-btn @(i == currentPage ? "" : "rooms-btn-outline")"
+                            data-page="@i"
+                            aria-current="@(i == currentPage ? "page" : null)">
+                        @i
+                    </button>
+                }
+
+                @if (currentPage < totalPages)
+                {
+                    <button type="button"
+                            class="rooms-btn rooms-btn-outline"
+                            data-page="@(currentPage + 1)">
+                        Next
+                    </button>
+                }
+
+            </div>
+        }
+
+    </div>
+}
