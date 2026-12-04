@@ -182,6 +182,70 @@
             .reservation-panel .slot-legend span:last-child:before {
                 background: #D1CDC3;
             }
+        .reservation-panel .calendar-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+            .reservation-panel .calendar-head button {
+                border: 1px solid #D9CEB9;
+                background: #fff;
+                border-radius: 8px;
+                padding: 4px 14px;
+                cursor: pointer;
+            }
+
+                .reservation-panel .calendar-head button:disabled {
+                    opacity: .4;
+                    cursor: default;
+                }
+
+        .reservation-panel .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 4px;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .reservation-panel .cal-day {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 8px 0;
+            background: #E1DED6;
+            color: #706B63;
+        }
+
+            .reservation-panel .cal-day.free {
+                background: #E8EDDC;
+                color: #526332;
+                cursor: pointer;
+            }
+
+            .reservation-panel .cal-day.partial {
+                background: #F1E39A;
+                color: #694B35;
+                cursor: pointer;
+            }
+
+            .reservation-panel .cal-day.full {
+                background: #EBCBC2;
+                color: #7A3527;
+            }
+
+            .reservation-panel .cal-day.selected {
+                border-color: #302B25;
+                font-weight: 700;
+            }
+
+        .reservation-panel .calendar-legend {
+            font-size: 13px;
+            color: #766B5B;
+            margin-bottom: 16px;
+        }
 </style>
 
 <div class="reservation-panel">
@@ -195,13 +259,21 @@
            id="facilityId"
            value="@Model.FacilityId" />
 
+    <div class="calendar-head">
+        <button type="button" id="calPrev" onclick="changeMonth(-1)" aria-label="Previous month">&lsaquo;</button>
+        <span id="calTitle"></span>
+        <button type="button" id="calNext" onclick="changeMonth(1)" aria-label="Next month">&rsaquo;</button>
+    </div>
+    <div id="calendarGrid" class="calendar-grid"></div>
+    <div class="calendar-legend">Green: free &middot; Yellow: partly booked &middot; Red: full &middot; Grey: closed or past</div>
+
     <label for="bookingDay">Booking Date</label>
     <br />
 
     <input type="date"
            id="bookingDay"
            min="@DateTime.Today.ToString("yyyy-MM-dd")"
-           onchange="loadTimeSlots(); calculatePrice();" />
+           onchange="showSelectedMonth(); loadTimeSlots(); calculatePrice();" />
 
     <h3>Available Time Slots</h3>
 
@@ -344,6 +416,93 @@
             ":" + String(mins).padStart(2, "0");
     }
 
+    // Availability calendar
+    var calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    var calendarVersion = 0;
+
+    function changeMonth(step) {
+        calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + step, 1);
+        loadCalendar();
+    }
+
+    function showSelectedMonth() {
+        var value = document.getElementById("bookingDay").value;
+        if (value && value >= document.getElementById("bookingDay").min) {
+            var parts = value.split("-");
+            calendarMonth = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+        }
+        loadCalendar();
+    }
+
+    function loadCalendar() {
+        var version = ++calendarVersion;
+        var year = calendarMonth.getFullYear();
+        var month = calendarMonth.getMonth() + 1;
+        var grid = document.getElementById("calendarGrid");
+        var min = document.getElementById("bookingDay").min;
+        var prefix = year + "-" + String(month).padStart(2, "0");
+
+        document.getElementById("calTitle").innerText =
+            calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+        document.getElementById("calPrev").disabled = prefix <= min.substring(0, 7);
+        grid.innerText = "Loading...";
+
+        fetch('@Url.Action("GetMonthAvailability", "Booking")'
+            + "?facilityId=" + document.getElementById("facilityId").value
+            + "&year=" + year + "&month=" + month, { credentials: "same-origin" })
+            .then(function (response) {
+                if (!response.ok) throw new Error();
+                return response.json();
+            })
+            .then(function (days) {
+                if (version !== calendarVersion) return;
+
+                grid.innerHTML = "";
+
+                ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach(function (name) {
+                    var head = document.createElement("strong");
+                    head.innerText = name;
+                    grid.appendChild(head);
+                });
+
+                // Empty cells so that the month starts under the right weekday
+                var offset = (calendarMonth.getDay() + 6) % 7;
+                for (var i = 0; i < offset; i++) {
+                    grid.appendChild(document.createElement("span"));
+                }
+
+                days.forEach(function (item) {
+                    var date = prefix + "-" + String(item.day).padStart(2, "0");
+                    var cell = document.createElement("button");
+                    cell.type = "button";
+                    cell.className = "cal-day " + item.status;
+                    cell.innerText = item.day;
+                    cell.title = item.status;
+                    cell.disabled = item.status !== "free" && item.status !== "partial";
+
+                    if (date === document.getElementById("bookingDay").value) {
+                        cell.classList.add("selected");
+                    }
+
+                    cell.onclick = function () {
+                        document.getElementById("bookingDay").value = date;
+                        var selected = grid.querySelector(".selected");
+                        if (selected) selected.classList.remove("selected");
+                        cell.classList.add("selected");
+                        loadTimeSlots();
+                        calculatePrice();
+                    };
+
+                    grid.appendChild(cell);
+                });
+            })
+            .catch(function () {
+                if (version === calendarVersion) grid.innerText = "Could not load the calendar.";
+            });
+    }
+
+    loadCalendar();
+
     // Load time slots
     function loadTimeSlots() {
 
@@ -386,11 +545,17 @@
             + "?facilityId=" + facilityId
             + "&bookingDay=" + bookingDay;
 
+        var blockedUrl =
+            '@Url.Action("GetBlockedTimes", "Booking")'
+            + "?facilityId=" + facilityId
+            + "&bookingDay=" + bookingDay;
+
         $.when(
             $.ajax({ url: hoursUrl, type: "GET", dataType: "json" }),
-            $.ajax({ url: bookedUrl, type: "GET", dataType: "json" })
+            $.ajax({ url: bookedUrl, type: "GET", dataType: "json" }),
+            $.ajax({ url: blockedUrl, type: "GET", dataType: "json" })
         )
-        .done(function (hoursResult, bookedResult) {
+        .done(function (hoursResult, bookedResult, blockedResult) {
 
             if (bookingDay !==
                 document.getElementById("bookingDay").value) {
@@ -399,6 +564,10 @@
 
             var hours = hoursResult[0];
             var bookedTimes = bookedResult[0];
+            var blockedTimes = blockedResult[0];
+
+            // The calendar and slot list can be re-rendered while requests are pending
+            container.innerHTML = "";
 
             if (hours.isClosed) {
                 message.innerText =
@@ -440,7 +609,15 @@
                 slot.innerText =
                     toTime(time) + " - " + toTime(slotEnd);
 
-                if (isBooked) {
+                var block = blockedTimes.filter(function (b) {
+                    return time < toMinutes(b.end) && slotEnd > toMinutes(b.start);
+                })[0];
+
+                if (block) {
+                    slot.classList.add("booked");
+                    slot.innerText += " (" + block.reason + ")";
+                }
+                else if (isBooked) {
                     slot.classList.add("booked");
                     slot.innerText += " (Booked)";
                 }
@@ -625,6 +802,7 @@
                 // Clear selected amenities
                 $(".reservation-panel .amenity").prop("checked", false);
 
+                loadCalendar();
                 loadTimeSlots();
                 calculatePrice();
                 message.style.color = "green";

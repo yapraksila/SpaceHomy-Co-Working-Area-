@@ -1,0 +1,31 @@
+﻿@model ourwebpage.Models.AdminMemberEditViewModel
+@{
+    ViewBag.Title = "Edit Member";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid py-4" style="max-width: 560px;">
+    <h2 class="mb-4">Edit Member</h2>
+
+    @using (Html.BeginForm("EditMember", "Admin", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.RoleId)
+        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+
+        <div class="mb-3">
+            @Html.LabelFor(m => m.Name, new { @class = "form-label" })
+            @Html.TextBoxFor(m => m.Name, new { @class = "form-control", maxlength = "100", required = "required" })
+            @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-danger" })
+        </div>
+
+        <div class="mb-3">
+            @Html.LabelFor(m => m.Email, new { @class = "form-label" })
+            @Html.TextBoxFor(m => m.Email, new { @class = "form-control", type = "email", maxlength = "150", required = "required" })
+            @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger" })
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="@Url.Action("MemberDetails", "Admin", new { id = Model.RoleId })" class="btn btn-outline-secondary">Cancel</a>
+    }
+</div>

@@ -383,7 +383,13 @@ namespace ourwebpage.Controllers
                         startTime < c.EndTime &&
                         endTime > c.StartTime);
 
-                    if (bookingExists || cartExists)
+                    bool blocked = db.RoomBlocks.Any(x =>
+                        x.FacilityId == item.FacilityId &&
+                        DbFunctions.TruncateTime(x.BlockDate) == day &&
+                        startTime < x.EndTime &&
+                        endTime > x.StartTime);
+
+                    if (bookingExists || cartExists || blocked)
                     {
                         TempData["Error"] = "Selected time is not available.";
                         return RedirectToAction("Index");

@@ -54,6 +54,7 @@
                             <td>@(room.FacilityImages != null ? room.FacilityImages.Count : 0)</td>
                             <td>
                                 <a href="@Url.Action("Edit", "AdminRooms", new { id = room.FacilityId })" class="btn btn-sm btn-warning">Edit</a>
+                                <a href="@Url.Action("Hours", "AdminRooms", new { id = room.FacilityId })" class="btn btn-sm btn-outline-primary">Hours</a>
                                 @using (Html.BeginForm("Delete", "AdminRooms", new { id = room.FacilityId }, FormMethod.Post, new { @class = "d-inline" }))
                                 {
                                     @Html.AntiForgeryToken()

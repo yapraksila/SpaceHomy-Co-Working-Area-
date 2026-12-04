@@ -448,7 +448,8 @@
                     bool hasCheckedOut = booking.CheckOutAt.HasValue || booking.Status == "Completed";
                     System.DateTime scheduledStart = booking.BookingDay.Date + booking.StartTime;
                     System.DateTime earliestCheckIn = scheduledStart.AddMinutes(-5);
-                    bool canCheckInNow = System.DateTime.Now >= earliestCheckIn;
+                    bool checkInClosed = System.DateTime.Now >= booking.BookingDay.Date + booking.EndTime;
+                    bool canCheckInNow = System.DateTime.Now >= earliestCheckIn && !checkInClosed;
                     bool canCancel =
                     (booking.Status == "Confirmed" ||
                     booking.Status == "Pending") &&
@@ -490,10 +491,17 @@
                                             <button type="button"
                                                     class="btn btn-brown"
                                                     disabled
-                                                    title="Available from @earliestCheckIn.ToString("HH:mm", enCulture)">
-                                                Check-in (@earliestCheckIn.ToString("HH:mm", enCulture))
+                                                    title="@(checkInClosed ? "This reservation has ended." : "Available from " + earliestCheckIn.ToString("HH:mm", enCulture))">
+                                                @(checkInClosed ? "Check-in closed" : "Check-in (" + earliestCheckIn.ToString("HH:mm", enCulture) + ")")
                                             </button>
                                         }
+
+                                        <button type="button"
+                                                class="btn btn-brown"
+                                                disabled
+                                                title="Check in first to enable check-out.">
+                                            Check-out
+                                        </button>
 
                                         if (canCancel)
                                         {

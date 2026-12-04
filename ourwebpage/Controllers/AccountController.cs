@@ -88,6 +88,16 @@ namespace ourwebpage.Controllers
         {
             if (ModelState.IsValid)
             {
+                // An e-mail that already has a profile must not be claimed by a new account
+                using (var db = new ApplicationDbContext())
+                {
+                    if (db.Roles.Any(r => r.Email == model.Email))
+                    {
+                        ModelState.AddModelError("Email", "This email address is already in use.");
+                        return View(model);
+                    }
+                }
+
                 var user = new ApplicationUser
                 {
                     UserName = model.UserName,

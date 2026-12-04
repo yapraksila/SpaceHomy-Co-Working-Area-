@@ -165,6 +165,10 @@
                     <i class="bi bi-door-open"></i> Room Management
                 </a>
 
+                <a href="@Url.Action("RoomBlocks", "Admin")" class="list-group-item @(string.Equals(currentAction, "RoomBlocks", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                    <i class="bi bi-slash-circle"></i> Blocked Hours
+                </a>
+
                 <a href="@Url.Action("Create", "Notifications")" class="list-group-item @(isCreateNotification ? "active" : "")">
                     <i class="bi bi-bell-plus"></i> Send Notification
                 </a>

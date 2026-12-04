@@ -30,6 +30,117 @@ namespace ourwebpage.Controllers
             return View(rooms);
         }
 
+        private static readonly string[] WeekDays =
+        {
+            "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
+        };
+
+        public ActionResult Hours(int id)
+        {
+            var facility = _context.Facilities.Find(id);
+
+            if (facility == null)
+            {
+                return HttpNotFound();
+            }
+
+            var saved = _context.OperatingHours
+                .Where(o => o.FacilityId == id)
+                .ToList();
+
+            var model = new RoomHoursViewModel
+            {
+                FacilityId = id,
+                RoomName = facility.Name
+            };
+
+            foreach (var day in WeekDays)
+            {
+                var hour = saved.FirstOrDefault(o => o.DayOfWeek == day);
+
+                model.Days.Add(new OperatingHourRow
+                {
+                    Day = day,
+                    IsClosed = hour == null || hour.IsClosed,
+                    OpenTime = (hour?.OpenTime ?? new TimeSpan(8, 0, 0)).ToString(@"hh\:mm"),
+                    CloseTime = (hour?.CloseTime ?? new TimeSpan(20, 0, 0)).ToString(@"hh\:mm")
+                });
+            }
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Hours(RoomHoursViewModel model)
+        {
+            var facility = _context.Facilities.Find(model.FacilityId);
+
+            if (facility == null)
+            {
+                return HttpNotFound();
+            }
+
+            model.RoomName = facility.Name;
+
+            var saved = _context.OperatingHours
+                .Where(o => o.FacilityId == model.FacilityId)
+                .ToList();
+
+            if (model.Days == null || model.Days.Count != WeekDays.Length ||
+                !WeekDays.All(d => model.Days.Any(r => r.Day == d)))
+            {
+                return RedirectToAction("Hours", new { id = model.FacilityId });
+            }
+
+            foreach (var row in model.Days)
+            {
+                TimeSpan open = TimeSpan.Zero, close = TimeSpan.Zero;
+
+                if (!row.IsClosed &&
+                    (!TimeSpan.TryParse(row.OpenTime, out open) ||
+                     !TimeSpan.TryParse(row.CloseTime, out close) ||
+                     open < TimeSpan.Zero || close >= TimeSpan.FromDays(1) ||
+                     close <= open))
+                {
+                    ModelState.AddModelError("", row.Day + ": closing time must be after opening time.");
+                    continue;
+                }
+
+                var hour = saved.FirstOrDefault(o => o.DayOfWeek == row.Day);
+
+                if (hour == null)
+                {
+                    hour = new OperatingHour
+                    {
+                        FacilityId = model.FacilityId,
+                        DayOfWeek = row.Day
+                    };
+                    _context.OperatingHours.Add(hour);
+                }
+
+                hour.IsClosed = row.IsClosed;
+
+                if (!row.IsClosed)
+                {
+                    hour.OpenTime = open;
+                    hour.CloseTime = close;
+                }
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            _context.SaveChanges();
+
+            TempData["SuccessMessage"] =
+                "Operating hours updated. Existing reservations were not changed.";
+
+            return RedirectToAction("Index");
+        }
+
         public ActionResult Create()
         {
             ViewBag.AllAmenities = _context.FacilityAmenities

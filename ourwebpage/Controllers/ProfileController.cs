@@ -45,6 +45,20 @@ namespace ourwebpage.Controllers
             return await db.Roles.FirstOrDefaultAsync(r => r.Email == identityUser.Email);
         }
 
+        private bool IsOwnBooking(Booking booking)
+        {
+            var identityUser = UserManager.FindById(User.Identity.GetUserId());
+
+            if (identityUser == null || string.IsNullOrEmpty(identityUser.Email))
+            {
+                return false;
+            }
+
+            var email = identityUser.Email;
+
+            return db.Roles.Any(r => r.RoleId == booking.RoleId && r.Email == email);
+        }
+
         // GET: Profile/Index
         public async Task<ActionResult> Index()
         {
@@ -65,18 +79,18 @@ namespace ourwebpage.Controllers
                 .ThenBy(b => b.StartTime)
                 .ToListAsync();
 
+            // A checked-in reservation stays active until check-out, even after its day has passed
             var activeBookings = userBookings
-                .Where(b => b.BookingDay >= today &&
-                    b.Status != "Cancelled" &&
-                    b.Status != "Completed")
+                .Where(x => (x.Status == "CheckedIn" && !x.CheckOutAt.HasValue) ||
+                    (x.BookingDay >= today &&
+                    x.Status != "Cancelled" &&
+                    x.Status != "Completed"))
                 .ToList();
 
             var pastBookings = userBookings
-                .Where(b => b.BookingDay < today ||
-                    b.Status == "Cancelled" ||
-                    b.Status == "Completed")
-                .OrderByDescending(b => b.BookingDay)
-                .ThenByDescending(b => b.StartTime)
+                .Where(x => !activeBookings.Contains(x))
+                .OrderByDescending(x => x.BookingDay)
+                .ThenByDescending(x => x.StartTime)
                 .ToList();
 
             var unreadCount = await db.Notifications
@@ -213,7 +227,11 @@ namespace ourwebpage.Controllers
         {
             if (!ModelState.IsValid)
             {
-                return View(model);
+                TempData["ErrorMessage"] = string.Join(" ", ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage));
+
+                return RedirectToAction("Index");
             }
 
             var identityUser = await GetCurrentIdentityUserAsync();
@@ -224,22 +242,34 @@ namespace ourwebpage.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            var oldEmail = roleUser.Email;
+            var newEmail = model.Email.Trim();
+
+            // The e-mail links the account to its reservations, so it must be unique
+            bool emailTaken =
+                await db.Users.AnyAsync(u => u.Email == newEmail && u.Id != identityUser.Id) ||
+                await db.Roles.AnyAsync(r => r.Email == newEmail && r.RoleId != roleUser.RoleId);
+
+            if (emailTaken)
+            {
+                TempData["ErrorMessage"] = "This email address is already in use.";
+                return RedirectToAction("Index");
+            }
+
+            identityUser.FullName = model.Name;
+            identityUser.Email = newEmail;
+
+            var result = await UserManager.UpdateAsync(identityUser);
+
+            if (!result.Succeeded)
+            {
+                TempData["ErrorMessage"] = string.Join(" ", result.Errors);
+                return RedirectToAction("Index");
+            }
 
             roleUser.Name = model.Name;
-            roleUser.Email = model.Email;
-
-            db.Entry(roleUser).State = EntityState.Modified;
+            roleUser.Email = newEmail;
 
             await db.SaveChangesAsync();
-
-            if (identityUser != null)
-            {
-                identityUser.FullName = model.Name;
-                identityUser.Email = model.Email;
-
-                await UserManager.UpdateAsync(identityUser);
-            }
 
             TempData["SuccessMessage"] =
                 "Profile updated successfully.";
@@ -268,6 +298,11 @@ namespace ourwebpage.Controllers
                 return HttpNotFound();
             }
 
+            if (!IsOwnBooking(booking))
+            {
+                return new HttpUnauthorizedResult();
+            }
+
             if (booking.Status == "Cancelled" ||
                 booking.Status == "Completed" ||
                 booking.CheckInAt.HasValue)
@@ -294,6 +329,14 @@ namespace ourwebpage.Controllers
                 return RedirectToAction("Index");
             }
 
+            if (now >= booking.BookingDay.Date + booking.EndTime)
+            {
+                TempData["ErrorMessage"] =
+                    "Check-in is closed because this reservation has already ended.";
+
+                return RedirectToAction("Index");
+            }
+
             booking.CheckInAt = now;
             booking.Status = "CheckedIn";
 
@@ -314,6 +357,19 @@ namespace ourwebpage.Controllers
             if (booking == null)
             {
                 return HttpNotFound();
+            }
+
+            if (!IsOwnBooking(booking))
+            {
+                return new HttpUnauthorizedResult();
+            }
+
+            if (booking.Status == "Cancelled")
+            {
+                TempData["ErrorMessage"] =
+                    "This reservation has been cancelled.";
+
+                return RedirectToAction("Index");
             }
 
             if (!booking.CheckInAt.HasValue &&

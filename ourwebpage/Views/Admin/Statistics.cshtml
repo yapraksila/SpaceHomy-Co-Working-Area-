@@ -14,6 +14,47 @@
         </div>
     </div>
 
+    <!-- Check-in / Check-out -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Check-ins Today</div><div class="fs-3 fw-bold">@Model.CheckInsToday</div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Check-outs Today</div><div class="fs-3 fw-bold">@Model.CheckOutsToday</div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-bold">Currently Checked In</div><div class="fs-3 fw-bold">@Model.CurrentlyCheckedIn</div>
+        </div></div></div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-bold">Check-in / Check-out Records (last 50)</div>
+        <div class="card-body table-responsive" style="max-height: 360px; overflow-y: auto;">
+            @if (Model.Attendance.Count == 0)
+            {
+                <p class="text-muted text-center mb-0">No check-ins yet.</p>
+            }
+            else
+            {
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Member</th><th>Room</th><th>Reservation</th><th>Check-in</th><th>Check-out</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.Attendance)
+                        {
+                            <tr>
+                                <td>@a.MemberName</td>
+                                <td>@a.RoomName</td>
+                                <td>@a.BookingDay.ToString("dd.MM.yyyy") @a.StartTime.ToString(@"hh\:mm")-@a.EndTime.ToString(@"hh\:mm")</td>
+                                <td>@(a.CheckInAt.HasValue ? a.CheckInAt.Value.ToString("dd.MM.yyyy HH:mm") : "-")</td>
+                                <td>@(a.CheckOutAt.HasValue ? a.CheckOutAt.Value.ToString("dd.MM.yyyy HH:mm") : "-")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+
     <div class="row g-4">
         <!-- 1. Monthly Revenue Chart -->
         <div class="col-lg-8">

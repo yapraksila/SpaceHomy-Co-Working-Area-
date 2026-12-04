@@ -3,8 +3,13 @@ using System.Collections.Generic;
 using System.Data.Entity;
 using System.Globalization;
 using System.Linq;
+using System.Web;
 using System.Web.Mvc;
+using Microsoft.AspNet.Identity;
+using Microsoft.AspNet.Identity.Owin;
 using ourwebpage.Models;
+using static System.Data.Entity.Infrastructure.Design.Executor;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace ourwebpage.Controllers
 {
@@ -191,7 +196,7 @@ namespace ourwebpage.Controllers
 
             var visitRows = db.Bookings
                 .Where(b => b.BookingDay >= rangeStart && b.BookingDay < tomorrow
-                            && (b.Status == "Confirmed" || b.Status == "Completed"))
+                            && (b.Status == "Confirmed" || b.Status == "CheckedIn" || b.Status == "Completed"))
                 .Select(b => new { b.BookingDay, b.RoleId })
                 .ToList();
 
@@ -230,7 +235,7 @@ namespace ourwebpage.Controllers
                     Name = r.Name,
                     Email = r.Email,
                     TotalBookings = db.Bookings.Count(b => b.RoleId == r.RoleId),
-                    ConfirmedBookings = db.Bookings.Count(b => b.RoleId == r.RoleId && b.Status == "Confirmed"),
+                    ConfirmedBookings = db.Bookings.Count(b => b.RoleId == r.RoleId && (b.Status == "Confirmed" || b.Status == "CheckedIn")),
                     CompletedBookings = db.Bookings.Count(b => b.RoleId == r.RoleId && b.Status == "Completed"),
                     CancelledBookings = db.Bookings.Count(b => b.RoleId == r.RoleId && b.Status == "Cancelled"),
                     TotalSpent = db.Payments
@@ -289,7 +294,7 @@ namespace ourwebpage.Controllers
                 Bookings = bookings,
                 TotalBookings = bookings.Count,
                 PendingBookings = bookings.Count(b => b.Status == "Pending"),
-                ConfirmedBookings = bookings.Count(b => b.Status == "Confirmed"),
+                ConfirmedBookings = bookings.Count(b => b.Status == "Confirmed" || b.Status == "CheckedIn"),
                 CompletedBookings = bookings.Count(b => b.Status == "Completed"),
                 CancelledBookings = bookings.Count(b => b.Status == "Cancelled"),
                 TotalSpent = db.Payments
@@ -300,6 +305,280 @@ namespace ourwebpage.Controllers
             };
 
             return View(model);
+        }
+
+        // GET: Admin/CreateMember
+        public ActionResult CreateMember()
+        {
+            return View(new AdminMemberCreateViewModel());
+        }
+
+        // POST: Admin/CreateMember
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult CreateMember(AdminMemberCreateViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var email = model.Email.Trim();
+
+            if (db.Roles.Any(r => r.Email == email))
+            {
+                ModelState.AddModelError("Email", "This email address is already in use.");
+                return View(model);
+            }
+
+            var userManager = HttpContext.GetOwinContext().GetUserManager<ApplicationUserManager>();
+            var user = new ApplicationUser
+            {
+                UserName = model.UserName.Trim(),
+                Email = email,
+                FullName = model.Name.Trim()
+            };
+
+            var result = userManager.Create(user, model.Password);
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError("", error);
+                return View(model);
+            }
+
+            userManager.AddToRole(user.Id, MyConstants.RoleUser);
+
+            db.Roles.Add(new Role
+            {
+                Name = user.FullName,
+                Email = email,
+                Password = "IdentityManagedUser",
+                RoleName = MyConstants.RoleUser
+            });
+            db.SaveChanges();
+
+            TempData["SuccessMessage"] = "Member created.";
+            return RedirectToAction("Members");
+        }
+
+        // GET: Admin/RoomBlocks
+        public ActionResult RoomBlocks()
+        {
+            return View(FillRoomBlocks(new AdminRoomBlocksViewModel
+            {
+                BlockDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            }));
+        }
+
+        // POST: Admin/RoomBlocks
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult RoomBlocks(AdminRoomBlocksViewModel model)
+        {
+            DateTime date;
+            TimeSpan start, end;
+            var reasons = new[] { "Cleaning", "Repair", "Maintenance", "Other" };
+
+            if (!DateTime.TryParseExact(model.BlockDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date) ||
+                !TimeSpan.TryParse(model.StartTime, CultureInfo.InvariantCulture, out start) ||
+                !TimeSpan.TryParse(model.EndTime, CultureInfo.InvariantCulture, out end) ||
+                start < TimeSpan.Zero || end >= TimeSpan.FromDays(1) || end <= start)
+            {
+                ModelState.AddModelError("", "Enter a valid date and time range (end after start).");
+            }
+            else if (date < DateTime.Today)
+            {
+                ModelState.AddModelError("", "The date cannot be in the past.");
+            }
+            else if (!db.Facilities.Any(f => f.FacilityId == model.FacilityId))
+            {
+                ModelState.AddModelError("", "Room problem. Received id: " + model.FacilityId
+                    + " | form value: " + Request.Form["FacilityId"]);
+            }
+            else if (!reasons.Contains(model.Reason))
+            {
+                ModelState.AddModelError("", "Reason problem. Received: [" + model.Reason
+                    + "] | form value: [" + Request.Form["Reason"] + "]");
+            }
+            else if (model.Note != null && model.Note.Length > 250)
+                    {
+                        ModelState.AddModelError("", "The note can be at most 250 characters.");
+                    }
+                    else
+                    {
+                        var next = date.AddDays(1);
+
+                        // Existing reservations are never overridden silently
+                var conflicts = db.Bookings
+                    .Where(b => b.FacilityId == model.FacilityId &&
+                        b.BookingDay >= date && b.BookingDay < next &&
+                        b.Status != "Cancelled" && b.Status != "Completed" &&
+                        start < b.EndTime && end > b.StartTime)
+                    .Select(b => b.BookingId)
+                    .ToList();
+
+                if (conflicts.Any())
+                {
+                    ModelState.AddModelError("", "This range has reservations (#" + string.Join(", #", conflicts) + "). Cancel them first so that the members are notified.");
+                }
+                else
+                {
+                    db.RoomBlocks.Add(new RoomBlock
+                    {
+                        FacilityId = model.FacilityId,
+                        BlockDate = date,
+                        StartTime = start,
+                        EndTime = end,
+                        Reason = model.Reason,
+                        Note = model.Note
+                    });
+                    db.SaveChanges();
+
+                    TempData["SuccessMessage"] = "Time range blocked.";
+                    return RedirectToAction("RoomBlocks");
+                }
+            }
+
+            return View(FillRoomBlocks(model));
+        }
+
+        // POST: Admin/DeleteRoomBlock
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult DeleteRoomBlock(int id)
+        {
+            var block = db.RoomBlocks.Find(id);
+            if (block == null)
+                return HttpNotFound();
+
+            db.RoomBlocks.Remove(block);
+            db.SaveChanges();
+
+            TempData["SuccessMessage"] = "Block removed.";
+            return RedirectToAction("RoomBlocks");
+        }
+
+        private AdminRoomBlocksViewModel FillRoomBlocks(AdminRoomBlocksViewModel model)
+        {
+            var today = DateTime.Today;
+
+            model.Facilities = db.Facilities
+                .OrderBy(f => f.Name)
+                .ToList()
+                .Select(f => new SelectListItem { Value = f.FacilityId.ToString(), Text = f.Name })
+                .ToList();
+
+            model.Blocks = db.RoomBlocks
+                .Where(x => x.BlockDate >= today)
+                .OrderBy(x => x.BlockDate)
+                .ThenBy(x => x.StartTime)
+                .Select(x => new RoomBlockItem
+                {
+                    RoomBlockId = x.RoomBlockId,
+                    RoomName = x.Facility.Name,
+                    BlockDate = x.BlockDate,
+                    StartTime = x.StartTime,
+                    EndTime = x.EndTime,
+                    Reason = x.Reason,
+                    Note = x.Note
+                })
+                .ToList();
+
+            return model;
+        }
+
+        // GET: Admin/EditMember/5
+        public ActionResult EditMember(int id)
+        {
+            var member = db.Roles.FirstOrDefault(r => r.RoleId == id && r.RoleName != MyConstants.RoleAdmin);
+            if (member == null)
+                return HttpNotFound();
+
+            return View(new AdminMemberEditViewModel
+            {
+                RoleId = member.RoleId,
+                Name = member.Name,
+                Email = member.Email
+            });
+        }
+
+        // POST: Admin/EditMember
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult EditMember(AdminMemberEditViewModel model)
+        {
+            var member = db.Roles.FirstOrDefault(r => r.RoleId == model.RoleId && r.RoleName != MyConstants.RoleAdmin);
+            if (member == null)
+                return HttpNotFound();
+
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var oldEmail = member.Email;
+            var newEmail = model.Email.Trim();
+            var accounts = db.Users.Where(u => u.Email == oldEmail).ToList();
+            var accountIds = accounts.Select(u => u.Id).ToList();
+
+            bool emailTaken =
+                db.Roles.Any(r => r.Email == newEmail && r.RoleId != member.RoleId) ||
+                db.Users.Any(u => u.Email == newEmail && !accountIds.Contains(u.Id));
+
+            if (emailTaken)
+            {
+                ModelState.AddModelError("Email", "This email address is already in use.");
+                return View(model);
+            }
+
+            member.Name = model.Name.Trim();
+            member.Email = newEmail;
+
+            foreach (var account in accounts)
+            {
+                account.FullName = member.Name;
+                account.Email = newEmail;
+            }
+
+            db.SaveChanges();
+
+            TempData["SuccessMessage"] = "Member updated.";
+            return RedirectToAction("MemberDetails", new { id = member.RoleId });
+        }
+
+        // POST: Admin/DeleteMember
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult DeleteMember(int id)
+        {
+            var member = db.Roles.FirstOrDefault(r => r.RoleId == id && r.RoleName != MyConstants.RoleAdmin);
+            if (member == null)
+                return HttpNotFound();
+
+            // Members with history are kept so that reservations and revenue stay correct
+            if (db.Bookings.Any(b => b.RoleId == id) || db.Payments.Any(p => p.RoleId == id))
+            {
+                TempData["ErrorMessage"] = "This member has reservation or payment history and cannot be deleted.";
+                return RedirectToAction("MemberDetails", new { id });
+            }
+
+            var cartItems = db.CartItems.Where(c => c.Cart.RoleId == id).ToList();
+            var cartItemIds = cartItems.Select(c => c.CartItemId).ToList();
+
+            db.CartItemAmenities.RemoveRange(
+                db.CartItemAmenities.Where(a => cartItemIds.Contains(a.CartItemId)).ToList());
+            db.CartItems.RemoveRange(cartItems);
+            db.Carts.RemoveRange(db.Carts.Where(c => c.RoleId == id).ToList());
+            db.Notifications.RemoveRange(db.Notifications.Where(n => n.RoleId == id).ToList());
+
+            var email = member.Email;
+            foreach (var account in db.Users.Where(u => u.Email == email).ToList())
+            {
+                db.Users.Remove(account);
+            }
+
+            db.Roles.Remove(member);
+            db.SaveChanges();
+
+            TempData["SuccessMessage"] = "Member deleted.";
+            return RedirectToAction("Members");
         }
 
         // GET: Admin/Statistics
@@ -337,6 +616,27 @@ namespace ourwebpage.Controllers
                 PopularRoomNames = popularRooms.Select(x => x.RoomName ?? "Unknown Room").ToList(),
                 PopularRoomCounts = popularRooms.Select(x => x.Count).ToList()
             };
+
+            var tomorrow = today.AddDays(1);
+            model.CheckInsToday = db.Bookings.Count(b => b.CheckInAt >= today && b.CheckInAt < tomorrow);
+            model.CheckOutsToday = db.Bookings.Count(b => b.CheckOutAt >= today && b.CheckOutAt < tomorrow);
+            model.CurrentlyCheckedIn = db.Bookings.Count(b => b.CheckInAt != null && b.CheckOutAt == null && b.Status == "CheckedIn");
+            model.Attendance = db.Bookings
+                .Where(b => b.CheckInAt != null)
+                .OrderByDescending(b => b.CheckInAt)
+                .Take(50)
+                .Select(b => new AttendanceItem
+                {
+                    BookingId = b.BookingId,
+                    MemberName = b.RoleUser.Name,
+                    RoomName = b.Facility.Name,
+                    BookingDay = b.BookingDay,
+                    StartTime = b.StartTime,
+                    EndTime = b.EndTime,
+                    CheckInAt = b.CheckInAt,
+                    CheckOutAt = b.CheckOutAt
+                })
+                .ToList();
 
             for (int i = 5; i >= 0; i--)
             {
@@ -399,7 +699,7 @@ namespace ourwebpage.Controllers
                         Text = f.Name
                     })
                     .ToList(),
-                Statuses = new[] { "All", "Pending", "Confirmed", "Completed", "Cancelled" }
+                Statuses = new[] { "All", "Pending", "Confirmed", "CheckedIn", "Completed", "Cancelled" }
                     .Select(st => new SelectListItem
                     {
                         Value = st,
@@ -519,7 +819,7 @@ namespace ourwebpage.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult ChangeReservationStatus(int bookingId, string newStatus)
         {
-            var allowedStatuses = new[] { "Pending", "Confirmed", "Completed", "Cancelled" };
+            var allowedStatuses = new[] { "Pending", "Confirmed", "CheckedIn", "Completed", "Cancelled" };
             if (!allowedStatuses.Contains(newStatus))
             {
                 TempData["ErrorMessage"] = "Invalid reservation status.";

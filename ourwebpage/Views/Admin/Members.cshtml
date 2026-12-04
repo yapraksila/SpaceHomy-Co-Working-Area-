@@ -7,8 +7,20 @@
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="mb-0">Members</h2>
-        <a href="@Url.Action("Dashboard", "Admin")" class="btn btn-outline-secondary btn-sm">&larr; Back to Dashboard</a>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("CreateMember", "Admin")" class="btn btn-primary btn-sm">+ New Member</a>
+            <a href="@Url.Action("Dashboard", "Admin")" class="btn btn-outline-secondary btn-sm">&larr; Back to Dashboard</a>
+        </div>
     </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
 
     <div class="row g-3 mb-4">
         <div class="col-md-3 col-6">
@@ -75,6 +87,7 @@
                                     <td>@(m.LastBookingDay.HasValue ? m.LastBookingDay.Value.ToString("dd.MM.yyyy") : "-")</td>
                                     <td class="text-end">
                                         <a class="btn btn-outline-primary btn-sm" href="@Url.Action("MemberDetails", "Admin", new { id = m.RoleId })">Details</a>
+                                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("EditMember", "Admin", new { id = m.RoleId })">Edit</a>
                                     </td>
                                 </tr>
                             }

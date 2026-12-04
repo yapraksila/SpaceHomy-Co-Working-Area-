@@ -47,7 +47,7 @@ namespace ourwebpage.Models
 
         [Required]
         [MaxLength(50)]
-        [RegularExpression("Pending|Confirmed|Cancelled|Completed")]
+        [RegularExpression("Pending|Confirmed|CheckedIn|Cancelled|Completed")]
         [Column("status")]
         public string Status { get; set; }
 

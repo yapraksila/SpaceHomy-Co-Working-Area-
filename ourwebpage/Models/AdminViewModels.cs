@@ -104,8 +104,25 @@ namespace ourwebpage.Models
         public string Status { get; set; }
     }
 
+    public class AttendanceItem
+    {
+        public int BookingId { get; set; }
+        public string MemberName { get; set; }
+        public string RoomName { get; set; }
+        public DateTime BookingDay { get; set; }
+        public TimeSpan StartTime { get; set; }
+        public TimeSpan EndTime { get; set; }
+        public DateTime? CheckInAt { get; set; }
+        public DateTime? CheckOutAt { get; set; }
+    }
+
     public class AdminStatisticsViewModel
     {
+        public int CheckInsToday { get; set; }
+        public int CheckOutsToday { get; set; }
+        public int CurrentlyCheckedIn { get; set; }
+        public List<AttendanceItem> Attendance { get; set; } = new List<AttendanceItem>();
+
         public double OccupancyRate { get; set; }
         public int AvailableRoomsCount { get; set; }
         public int UnavailableRoomsCount { get; set; }
@@ -159,6 +176,83 @@ namespace ourwebpage.Models
         public int CancelledBookings { get; set; }
         public decimal TotalSpent { get; set; }
         public DateTime? LastBookingDay { get; set; }
+    }
+
+    public class AdminMemberEditViewModel
+    {
+        public int RoleId { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Full name is required.")]
+        [System.ComponentModel.DataAnnotations.StringLength(100)]
+        [System.ComponentModel.DataAnnotations.Display(Name = "Full Name")]
+        public string Name { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Email is required.")]
+        [System.ComponentModel.DataAnnotations.EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string Email { get; set; }
+    }
+
+    public class AdminMemberCreateViewModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Full name is required.")]
+        [System.ComponentModel.DataAnnotations.StringLength(100)]
+        [System.ComponentModel.DataAnnotations.Display(Name = "Full Name")]
+        public string Name { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Username is required.")]
+        [System.ComponentModel.DataAnnotations.StringLength(100)]
+        [System.ComponentModel.DataAnnotations.Display(Name = "Username")]
+        public string UserName { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Email is required.")]
+        [System.ComponentModel.DataAnnotations.EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+        [System.ComponentModel.DataAnnotations.StringLength(150)]
+        public string Email { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Password is required.")]
+        [System.ComponentModel.DataAnnotations.StringLength(100, MinimumLength = 4, ErrorMessage = "The password must be at least 4 characters long.")]
+        [System.ComponentModel.DataAnnotations.DataType(System.ComponentModel.DataAnnotations.DataType.Password)]
+        public string Password { get; set; }
+    }
+
+    public class RoomBlockItem
+    {
+        public int RoomBlockId { get; set; }
+        public string RoomName { get; set; }
+        public DateTime BlockDate { get; set; }
+        public TimeSpan StartTime { get; set; }
+        public TimeSpan EndTime { get; set; }
+        public string Reason { get; set; }
+        public string Note { get; set; }
+    }
+
+    public class AdminRoomBlocksViewModel
+    {
+        public int FacilityId { get; set; }
+        public string BlockDate { get; set; }
+        public string StartTime { get; set; }
+        public string EndTime { get; set; }
+        public string Reason { get; set; }
+        public string Note { get; set; }
+
+        public List<SelectListItem> Facilities { get; set; } = new List<SelectListItem>();
+        public List<RoomBlockItem> Blocks { get; set; } = new List<RoomBlockItem>();
+    }
+
+    public class OperatingHourRow
+    {
+        public string Day { get; set; }
+        public bool IsClosed { get; set; }
+        public string OpenTime { get; set; }
+        public string CloseTime { get; set; }
+    }
+
+    public class RoomHoursViewModel
+    {
+        public int FacilityId { get; set; }
+        public string RoomName { get; set; }
+        public List<OperatingHourRow> Days { get; set; } = new List<OperatingHourRow>();
     }
 
     public class AdminMembersViewModel

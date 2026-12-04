@@ -1,0 +1,88 @@
+﻿@model ourwebpage.Models.AdminRoomBlocksViewModel
+@{
+    ViewBag.Title = "Blocked Hours";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <h2 class="mb-4">Blocked Hours</h2>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            @using (Html.BeginForm("RoomBlocks", "Admin", FormMethod.Post, new { @class = "row g-3" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(false, "", new { @class = "text-danger col-12" })
+
+                <div class="col-md-4">
+                    <label class="form-label">Room</label>
+                    @Html.DropDownListFor(m => m.FacilityId, Model.Facilities, "Select a room", new { @class = "form-select", required = "required" })
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Date</label>
+                    <input type="date" name="BlockDate" class="form-control" value="@Model.BlockDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">From</label>
+                    <input type="time" name="StartTime" class="form-control" value="@Model.StartTime" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">To</label>
+                    <input type="time" name="EndTime" class="form-control" value="@Model.EndTime" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Reason</label>
+<select name=Reason class=form-select><option value=Cleaning>Cleaning</option><option value=Repair>Repair</option><option value=Maintenance>Maintenance</option><option value=Other>Other</option></select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Note (only admins see this)</label>
+                    <input type="text" name="Note" class="form-control" maxlength="250" value="@Model.Note" />
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Block</button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold">Upcoming Blocks</div>
+        <div class="card-body table-responsive">
+            @if (Model.Blocks.Count == 0)
+            {
+                <p class="text-muted text-center mb-0">No blocked hours.</p>
+            }
+            else
+            {
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Room</th><th>Date</th><th>Time</th><th>Reason</th><th>Note</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var b in Model.Blocks)
+                        {
+                            <tr>
+                                <td>@b.RoomName</td>
+                                <td>@b.BlockDate.ToString("dd.MM.yyyy")</td>
+                                <td>@b.StartTime.ToString(@"hh\:mm") - @b.EndTime.ToString(@"hh\:mm")</td>
+                                <td>@b.Reason</td>
+                                <td>@b.Note</td>
+                                <td class="text-end">
+                                    @using (Html.BeginForm("DeleteRoomBlock", "Admin", FormMethod.Post))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@b.RoomBlockId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>

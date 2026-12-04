@@ -126,7 +126,13 @@ namespace ourwebpage.Services
                                 item.StartTime < c.EndTime &&
                                 item.EndTime > c.StartTime);
 
-                            if (bookingExists || cartExists)
+                            bool blocked = db.RoomBlocks.Any(x =>
+                                x.FacilityId == item.FacilityId &&
+                                DbFunctions.TruncateTime(x.BlockDate) == day &&
+                                item.StartTime < x.EndTime &&
+                                item.EndTime > x.StartTime);
+
+                            if (bookingExists || cartExists || blocked)
                             {
                                 throw new Exception(
                                     "Selected time is not available.");

@@ -66,7 +66,14 @@ namespace ourwebpage.Services
                     startTime < c.EndTime &&
                     endTime > c.StartTime);
 
-                return !bookingExists && !cartExists;
+                // Check admin blocks
+                bool blocked = db.RoomBlocks.Any(x =>
+                    x.FacilityId == facilityId &&
+                    DbFunctions.TruncateTime(x.BlockDate) == day &&
+                    startTime < x.EndTime &&
+                    endTime > x.StartTime);
+
+                return !bookingExists && !cartExists && !blocked;
             }
         }
 

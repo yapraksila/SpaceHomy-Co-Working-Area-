@@ -69,7 +69,7 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="bookingId" value="@Model.BookingId" />
                             <select name="newStatus" class="form-select mb-2">
-                                @foreach (var st in new[] { "Pending", "Confirmed", "Completed", "Cancelled" })
+                                @foreach (var st in new[] { "Pending", "Confirmed", "CheckedIn", "Completed", "Cancelled" })
                                 {
                                     <option value="@st" @(Model.Status == st ? "selected" : "")>@st</option>
                                 }
