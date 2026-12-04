@@ -31,10 +31,22 @@
 
             #sidebar-wrapper .sidebar-heading {
                 padding: 1.25rem 1.5rem;
-                font-size: 1.3rem;
+                font-size: 1.25rem;
                 font-weight: 700;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+                border-bottom: 1px solid rgba(255, 255, 255, 0.15);
                 letter-spacing: 0.5px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+
+            #sidebar-wrapper .sidebar-logo {
+                width: 34px;
+                height: 38px;
+                object-fit: contain;
+                background-color: #ffffff;
+                padding: 3px;
+                border-radius: 6px;
             }
 
             #sidebar-wrapper .list-group-item {
@@ -76,7 +88,7 @@
                 margin-left: 0;
             }
         }
-        
+
         .btn-primary {
             --bs-btn-bg: #69432B;
             --bs-btn-border-color: #69432B;
@@ -140,9 +152,10 @@
     <div id="wrapper">
         <!-- Left Sidebar -->
         <div id="sidebar-wrapper">
-            <div class="sidebar-heading">
-                <i class="bi bi-building"></i> SpaceHomy Admin
-            </div>
+            <a href="@Url.Action("Dashboard", "Admin")" class="sidebar-heading text-white text-decoration-none">
+                <img src="@Url.Content("~/Content/logo.png")" alt="SpaceHomy Logo" class="sidebar-logo" />
+                <span>SpaceHomy Admin</span>
+            </a>
 
             <div class="list-group list-group-flush my-2">
                 <a href="@Url.Action("Dashboard", "Admin")" class="list-group-item @(isDashboard ? "active" : "")">
