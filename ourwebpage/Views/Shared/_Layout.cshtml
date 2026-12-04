@@ -5,91 +5,326 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@ViewBag.Title</title>
 
-    <!-- Ortak/Genel CSS dosyaları -->
     <link href="~/Content/bootstrap.min.css" rel="stylesheet" type="text/css" />
 
-    <!-- JavaScript libraries -->
     <script src="~/Scripts/modernizr-2.8.3.js"></script>
     <script src="~/Scripts/jquery-3.7.1.min.js"></script>
     <script src="~/Scripts/jquery.unobtrusive-ajax.min.js"></script>
     <script src="~/Scripts/bootstrap.min.js"></script>
+
+    <!-- SpaceHomy Splash Screen -->
+    <script>
+        try {
+            if (!sessionStorage.getItem("spacehomyIntroSeen")) {
+                document.documentElement.classList.add("show-spacehomy-intro");
+            }
+        } catch (e) {
+            document.documentElement.classList.add("show-spacehomy-intro");
+        }
+    </script>
+
+    <style>
+        #spacehomyIntro {
+            display: none;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: #F5F1E8;
+            z-index: 999999;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+
+        .show-spacehomy-intro #spacehomyIntro {
+            display: flex;
+        }
+
+        .show-spacehomy-intro body {
+            overflow: hidden;
+        }
+
+        #spacehomyIntro.intro-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .intro-content {
+            padding: 24px;
+        }
+
+        .intro-logo {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+            opacity: 0;
+            animation: introLogo 0.9s ease forwards;
+        }
+
+        .intro-title {
+            font-family: Georgia, serif;
+            font-size: clamp(36px, 7vw, 58px);
+            font-weight: 500;
+            letter-spacing: 3px;
+            color: #65743C;
+            margin: 20px 0 12px;
+            opacity: 0;
+            animation: introText 0.8s ease 0.4s forwards;
+        }
+
+        .intro-slogan {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            letter-spacing: 4px;
+            color: #75634A;
+            opacity: 0;
+            animation: introText 0.8s ease 0.8s forwards;
+        }
+
+        .intro-progress {
+            width: 150px;
+            height: 3px;
+            background: #DDD6C5;
+            border-radius: 10px;
+            margin: 35px auto 0;
+            overflow: hidden;
+        }
+
+        .intro-progress-bar {
+            width: 0;
+            height: 100%;
+            background: #65743C;
+            border-radius: 10px;
+            animation: introLoading 2.4s ease forwards;
+        }
+
+        @@keyframes introLogo {
+            from {
+                opacity: 0;
+                transform: scale(0.75) translateY(15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @@keyframes introText {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @@keyframes introLoading {
+            from {
+                width: 0;
+            }
+
+            to {
+                width: 100%;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            #spacehomyIntro {
+                display: none !important;
+            }
+
+            .show-spacehomy-intro body {
+                overflow: auto;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <!-- Shared HEADER  -->
+
+    <!-- SpaceHomy Opening Animation -->
+    <div id="spacehomyIntro" aria-hidden="true">
+
+        <div class="intro-content">
+
+            <img class="intro-logo"
+                 src="@Url.Content("~/Content/logo.png")"
+                 alt="SpaceHomy Logo" />
+
+            <h2 class="intro-title">
+                SpaceHomy
+            </h2>
+
+            <p class="intro-slogan">
+                WORK. CONNECT. INSPIRE.
+            </p>
+
+            <div class="intro-progress">
+                <div class="intro-progress-bar"></div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        (function () {
+
+            var intro = document.getElementById("spacehomyIntro");
+            var root = document.documentElement;
+
+            if (!root.classList.contains("show-spacehomy-intro")) {
+                return;
+            }
+
+            function closeIntro() {
+
+                intro.classList.add("intro-hidden");
+
+                root.classList.remove("show-spacehomy-intro");
+
+                try {
+                    sessionStorage.setItem("spacehomyIntroSeen", "true");
+                } catch (e) {
+                    // Storage may be unavailable.
+                }
+
+                setTimeout(function () {
+                    intro.style.display = "none";
+                }, 600);
+            }
+
+            if (window.matchMedia &&
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+
+                closeIntro();
+                return;
+            }
+
+            setTimeout(closeIntro, 2500);
+
+        })();
+    </script>
+
+    <!-- Shared HEADER -->
     <header class="top_banner_space">
+
         <a class="brand" href="@Url.Action("MainPage", "Home")">
             <img src="@Url.Content("~/Content/logo.png")" alt="Logo">
             <h1><b>SpaceHomy</b></h1>
         </a>
 
         <nav>
+
             <a href="@Url.Action("Index", "Rooms")">Products</a>
+
             <a href="@Url.Action("ContactPage", "Home")">Contact</a>
+
             @if (Request.IsAuthenticated)
             {
                 <a href="@Url.Action("Index", "Profile")">Profile</a>
             }
+
         </nav>
 
         <div id="topLayer">
+
             @if (Request.IsAuthenticated)
             {
                 if (!User.IsInRole("Admin"))
                 {
                     @Html.Action("HeaderIcons", "Notifications")
                 }
+
                 <span style="align-self: center; font-weight: 600; color: #222; margin-right: 8px;">
                     @User.Identity.Name
                 </span>
+
                 if (User.IsInRole("Admin"))
                 {
-                    <button id="sign_in_button" onclick="window.location.href='@Url.Action("Index", "Admin")'">Admin Dashboard</button>
+                    <button id="sign_in_button"
+                            onclick="window.location.href='@Url.Action("Index", "Admin")'">
+                        Admin Dashboard
+                    </button>
                 }
-                using (Html.BeginForm("LogOff", "Account", FormMethod.Post, new { id = "logoutForm", style = "display:inline;" }))
+
+                using (Html.BeginForm("LogOff", "Account", FormMethod.Post,
+                    new { id = "logoutForm", style = "display:inline;" }))
                 {
                     @Html.AntiForgeryToken()
-                    <button id="log_in_button" type="submit">Log Out</button>
+
+                    <button id="log_in_button" type="submit">
+                        Log Out
+                    </button>
                 }
             }
             else
             {
-                <button id="sign_in_button" onclick="window.location.href='@Url.Action("Login", "Account")'">Sign In</button>
-                <button id="log_in_button" onclick="window.location.href='@Url.Action("Register", "Account")'">Register</button>
+                <button id="sign_in_button"
+                        onclick="window.location.href='@Url.Action("Login", "Account")'">
+                    Sign In
+                </button>
+
+                <button id="log_in_button"
+                        onclick="window.location.href='@Url.Action("Register", "Account")'">
+                    Register
+                </button>
             }
+
         </div>
+
     </header>
 
-    
     @RenderBody()
 
-    <!-- Shared Footer  -->
+    <!-- Shared Footer -->
     <footer class="bottom_info_place">
-        <a class="bottom_info_column" href="@Url.Action("ContactPage", "Home")">
+
+        <a class="bottom_info_column"
+           href="@Url.Action("ContactPage", "Home")">
+
             <h3>Contact</h3>
             <p>Get in touch with us.</p>
+
         </a>
-        <a class="bottom_info_column" href="@Url.Action("AboutPage", "Home")">
+
+        <a class="bottom_info_column"
+           href="@Url.Action("AboutPage", "Home")">
+
             <h3>About Us</h3>
             <p>Learn more about us.</p>
+
         </a>
-        <a class="bottom_info_column" href="@Url.Action("HelpUs", "Home")">
+
+        <a class="bottom_info_column"
+           href="@Url.Action("HelpUs", "Home")">
+
             <h3>Help</h3>
             <p>Check out the frequently asked questions.</p>
+
         </a>
+
     </footer>
 
     <style>
         header {
-            display: flex; /*put elements of header next to each other*/
-            justify-content: space-between; /*align left and right*/
-            align-items: center; /*align elements of header in the center */
-            background-color: white; /*COLOR*/
-            padding: 20px 32px; /*space for the items from header lines*/
-            color: black; /*text color*/
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: white;
+            padding: 20px 32px;
+            color: black;
         }
 
         .brand {
-            display: flex; /*logo and brand name next to each other*/
+            display: flex;
             align-items: center;
             gap: 12px;
             text-decoration: none;
@@ -117,7 +352,7 @@
         nav {
             display: flex;
             gap: 28px;
-            margin-left: auto; /* push the menu to the right */
+            margin-left: auto;
             margin-right: 32px;
         }
 
@@ -133,23 +368,23 @@
         }
 
         button {
-            background-color: #3498db; /* button color */
-            color: white; /* text color */
-            border: none; /* no frame */
-            padding: 8px 16px; /* empty space in button*/
-            border-radius: 5px; /* to make circular corners */
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
             font-weight: bold;
         }
 
         #sign_in_button {
-            background-color: #EDEDED; /* light button with frame */
+            background-color: #EDEDED;
             color: #222;
             border: 1px solid #999;
             font-weight: normal;
         }
 
         #log_in_button {
-            background-color: #2B2B2B; /* dark button */
+            background-color: #2B2B2B;
         }
 
         .hdr-icons {
@@ -188,21 +423,21 @@
         }
 
         footer {
-            background-color: white; /* bacground color */
+            background-color: white;
             width: 100%;
             margin: 0 auto;
             display: flex;
             text-align: left;
             gap: 27px;
-            padding: 30px 57px 30px 57px; /*top,right,bottom,left*/
+            padding: 30px 57px 30px 57px;
         }
 
         .bottom_info_column {
-            flex: 1; /* three equal columns */
+            flex: 1;
         }
 
             .bottom_info_column:first-child {
-                border-right: 1px solid #D9C3B3; /* thin line after the first column */
+                border-right: 1px solid #D9C3B3;
             }
 
             .bottom_info_column h3 {
@@ -217,11 +452,13 @@
             }
 
         footer a {
-            text-decoration: none; /* Removes the underline from links */
-            color: #333; /* text color */
+            text-decoration: none;
+            color: #333;
             font-weight: 500;
         }
     </style>
+
     @RenderSection("Scripts", required: false)
+
 </body>
 </html>
