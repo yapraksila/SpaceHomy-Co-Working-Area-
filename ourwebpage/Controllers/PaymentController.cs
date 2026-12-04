@@ -1,12 +1,12 @@
+
 using System;
 using System.Data.Entity;
-using System.Globalization;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Web.Mvc;
 using Microsoft.AspNet.Identity;
 using ourwebpage.Models;
 using ourwebpage.Services;
+using ourwebpage.Helpers;
 
 namespace ourwebpage.Controllers
 {
@@ -15,17 +15,17 @@ namespace ourwebpage.Controllers
     {
         private const string PaymentMethodName = "Credit Card";
 
-        private readonly ICheckoutService checkoutService = new CheckoutService();
+        private readonly ICheckoutService checkoutService =
+            new CheckoutService();
 
-        // GET: Payment/Index  (order summary + card form)
+        // GET: Payment/Index
         [HttpGet]
         public ActionResult Index()
         {
             int roleId;
+
             if (!TryGetRoleId(out roleId))
-            {
                 return HttpNotFound();
-            }
 
             var summary = BuildSummary(roleId);
 
@@ -35,7 +35,10 @@ namespace ourwebpage.Controllers
                 return RedirectToAction("Index", "Cart");
             }
 
-            return View(new PaymentViewModel { Summary = summary });
+            return View(new PaymentViewModel
+            {
+                Summary = summary
+            });
         }
 
         // POST: Payment/Process
@@ -46,56 +49,69 @@ namespace ourwebpage.Controllers
             PaymentViewModel model)
         {
             int roleId;
+
             if (!TryGetRoleId(out roleId))
-            {
                 return HttpNotFound();
-            }
 
             if (model == null)
-            {
                 return RedirectToAction("Index");
-            }
 
-            // ---- server side card validation ----
-            string digits = new string(
-                (model.CardNumber ?? "").Where(char.IsDigit).ToArray());
+            // Server-side card validation using CardValidator Helper
 
             if (!string.IsNullOrEmpty(model.CardHolderName) &&
-                !Regex.IsMatch(model.CardHolderName.Trim(),
-                    @"^[\p{L}][\p{L} .'\-]{2,99}$"))
+                !CardValidator.IsValidCardHolderName(model.CardHolderName))
             {
-                ModelState.AddModelError("CardHolderName",
-                    "Name can only contain letters and spaces.");
+                ModelState.AddModelError(
+                    "CardHolderName",
+                    "Name can only contain letters and spaces."
+                );
             }
 
+            string digits = new string(
+                (model.CardNumber ?? "")
+                .Where(char.IsDigit)
+                .ToArray()
+            );
+
             if (!string.IsNullOrEmpty(model.CardNumber) &&
-                (digits.Length < 13 || digits.Length > 19 || !PassesLuhn(digits)))
+                !CardValidator.IsValidCardNumber(model.CardNumber))
             {
-                ModelState.AddModelError("CardNumber",
-                    "Please enter a valid card number.");
+                ModelState.AddModelError(
+                    "CardNumber",
+                    "Please enter a valid card number."
+                );
             }
 
             if (!string.IsNullOrEmpty(model.ExpiryDate) &&
-                !IsExpiryValid(model.ExpiryDate))
+                !CardValidator.IsValidExpiry(model.ExpiryDate))
             {
-                ModelState.AddModelError("ExpiryDate",
-                    "Expiry date is invalid or the card has expired.");
+                ModelState.AddModelError(
+                    "ExpiryDate",
+                    "Expiry date is invalid or the card has expired."
+                );
             }
 
             if (!string.IsNullOrEmpty(model.Cvv) &&
-                !Regex.IsMatch(model.Cvv.Trim(), @"^\d{3,4}$"))
+                !CardValidator.IsValidCvv(model.Cvv))
             {
-                ModelState.AddModelError("Cvv", "CVV must be 3 or 4 digits.");
+                ModelState.AddModelError(
+                    "Cvv",
+                    "CVV must be 3 or 4 digits."
+                );
             }
 
             if (!ModelState.IsValid)
             {
-                // Card number / CVV are never sent back to the browser:
-                // the view renders those two inputs empty (plain <input>).
+                // Card number and CVV are never sent back
+                // to the browser.
+
                 model.CardNumber = null;
                 model.Cvv = null;
-                ModelState.AddModelError("",
-                    "Please correct the highlighted fields.");
+
+                ModelState.AddModelError(
+                    "",
+                    "Please correct the highlighted fields."
+                );
 
                 model.Summary = BuildSummary(roleId);
 
@@ -108,7 +124,7 @@ namespace ourwebpage.Controllers
                 return View("Index", model);
             }
 
-            // ---- the amount is always calculated on the server ----
+            // The amount is always calculated on the server.
             var summary = BuildSummary(roleId);
 
             if (!summary.Items.Any())
@@ -117,10 +133,10 @@ namespace ourwebpage.Controllers
                 return RedirectToAction("Index", "Cart");
             }
 
-            // ---- simulated payment gateway ----
+            // Simulated payment gateway
             bool approved = SimulateGateway(digits);
 
-            // Card data is not used after this point and is never saved
+            // Card data is not used after this point.
             model.CardNumber = null;
             model.Cvv = null;
 
@@ -145,23 +161,31 @@ namespace ourwebpage.Controllers
                         "Your card was declined and you were not charged. " +
                         "Your cart has been kept, so you can try again.";
 
-                    return RedirectToAction("Fail",
-                        new { paymentId = payment.PaymentId });
+                    return RedirectToAction(
+                        "Fail",
+                        new { paymentId = payment.PaymentId }
+                    );
                 }
 
                 try
                 {
-                    // Elif's part: creates the bookings and links them to
-                    // this payment, empties the cart, sends notifications
-                    checkoutService.ProcessCheckout(roleId, payment.PaymentId);
+                    // Creates bookings, links them to payment,
+                    // empties the cart and sends notifications.
 
-                    return RedirectToAction("Success",
-                        new { paymentId = payment.PaymentId });
+                    checkoutService.ProcessCheckout(
+                        roleId,
+                        payment.PaymentId
+                    );
+
+                    return RedirectToAction(
+                        "Success",
+                        new { paymentId = payment.PaymentId }
+                    );
                 }
                 catch (Exception)
                 {
-                    // e.g. the slot was taken by someone else meanwhile.
-                    // Nothing was booked (rolled back), so mark the payment failed.
+                    // If checkout fails, mark payment as failed.
+
                     payment.Status = "Failed";
                     db.SaveChanges();
 
@@ -170,8 +194,10 @@ namespace ourwebpage.Controllers
                         "time may no longer be available. You were not charged. " +
                         "Please check your cart.";
 
-                    return RedirectToAction("Fail",
-                        new { paymentId = payment.PaymentId });
+                    return RedirectToAction(
+                        "Fail",
+                        new { paymentId = payment.PaymentId }
+                    );
                 }
             }
         }
@@ -188,36 +214,41 @@ namespace ourwebpage.Controllers
         public ActionResult Fail(int paymentId)
         {
             ViewBag.Reason = TempData["FailReason"] as string;
+
             return ShowResult(paymentId, expectPaid: false);
         }
 
-        // ---------- Helpers ----------
+        // ---------- Private Helper Methods ----------
 
-        private ActionResult ShowResult(int paymentId, bool expectPaid)
+        private ActionResult ShowResult(
+            int paymentId,
+            bool expectPaid)
         {
             int roleId;
+
             if (!TryGetRoleId(out roleId))
-            {
                 return HttpNotFound();
-            }
 
             using (var db = new ApplicationDbContext())
             {
-                // The payment must belong to the logged in user
+                // Payment must belong to the logged-in user.
+
                 var payment = db.Payments.FirstOrDefault(p =>
-                    p.PaymentId == paymentId && p.RoleId == roleId);
+                    p.PaymentId == paymentId &&
+                    p.RoleId == roleId
+                );
 
                 if (payment == null)
-                {
                     return HttpNotFound();
-                }
 
                 bool isPaid = payment.Status == "Paid";
 
                 if (isPaid != expectPaid)
                 {
-                    return RedirectToAction(isPaid ? "Success" : "Fail",
-                        new { paymentId });
+                    return RedirectToAction(
+                        isPaid ? "Success" : "Fail",
+                        new { paymentId }
+                    );
                 }
 
                 var vm = new PaymentResultViewModel
@@ -233,8 +264,10 @@ namespace ourwebpage.Controllers
                 if (isPaid)
                 {
                     vm.Bookings = db.Bookings
-                        .Where(b => b.PaymentId == paymentId &&
-                                    b.RoleId == roleId)
+                        .Where(b =>
+                            b.PaymentId == paymentId &&
+                            b.RoleId == roleId
+                        )
                         .OrderBy(b => b.BookingDay)
                         .ThenBy(b => b.StartTime)
                         .Select(b => new PaymentBookingItem
@@ -248,12 +281,15 @@ namespace ourwebpage.Controllers
                         .ToList();
                 }
 
-                return View(isPaid ? "Success" : "Fail", vm);
+                return View(
+                    isPaid ? "Success" : "Fail",
+                    vm
+                );
             }
         }
 
-        // Cart lines for the summary; the total comes from Elif's
-        // CalculateCartTotal so both pages show the same price.
+        // Builds cart summary.
+
         private CheckoutSummary BuildSummary(int roleId)
         {
             var summary = new CheckoutSummary();
@@ -262,7 +298,8 @@ namespace ourwebpage.Controllers
             {
                 var items = db.CartItems
                     .Include(c => c.Facility)
-                    .Include(c => c.CartItemAmenities.Select(a => a.Amenity))
+                    .Include(c =>
+                        c.CartItemAmenities.Select(a => a.Amenity))
                     .Where(c => c.Cart.RoleId == roleId)
                     .OrderBy(c => c.BookingDate)
                     .ThenBy(c => c.StartTime)
@@ -288,11 +325,13 @@ namespace ourwebpage.Controllers
 
                     foreach (var a in item.CartItemAmenities)
                     {
-                        line.Amenities.Add(new CheckoutSummaryAmenity
-                        {
-                            Name = a.Amenity.AmenityName,
-                            Price = a.Amenity.ExtraPrice
-                        });
+                        line.Amenities.Add(
+                            new CheckoutSummaryAmenity
+                            {
+                                Name = a.Amenity.AmenityName,
+                                Price = a.Amenity.ExtraPrice
+                            }
+                        );
                     }
 
                     line.ItemTotal = line.RoomPrice +
@@ -302,12 +341,14 @@ namespace ourwebpage.Controllers
                 }
             }
 
-            summary.Total = checkoutService.CalculateCartTotal(roleId);
+            summary.Total =
+                checkoutService.CalculateCartTotal(roleId);
 
             return summary;
         }
 
-        // Identity user -> Roles table row (linked by e-mail, same as Booking)
+        // Identity user -> Roles table row.
+
         private bool TryGetRoleId(out int roleId)
         {
             roleId = 0;
@@ -322,9 +363,7 @@ namespace ourwebpage.Controllers
                     .FirstOrDefault();
 
                 if (email == null)
-                {
                     return false;
-                }
 
                 var id = db.Roles
                     .Where(r => r.Email == email)
@@ -332,60 +371,17 @@ namespace ourwebpage.Controllers
                     .FirstOrDefault();
 
                 if (!id.HasValue)
-                {
                     return false;
-                }
 
                 roleId = id.Value;
                 return true;
             }
         }
 
-        // Luhn checksum
-        private static bool PassesLuhn(string digits)
-        {
-            int sum = 0;
-            bool alternate = false;
+        // Fake bank for testing purposes.
+        // Cards ending in 0002 are declined.
+        // No real money is transferred.
 
-            for (int i = digits.Length - 1; i >= 0; i--)
-            {
-                int n = digits[i] - '0';
-
-                if (alternate)
-                {
-                    n *= 2;
-                    if (n > 9) n -= 9;
-                }
-
-                sum += n;
-                alternate = !alternate;
-            }
-
-            return sum % 10 == 0;
-        }
-
-        // MM/YY, valid until the last day of that month
-        private static bool IsExpiryValid(string value)
-        {
-            var m = Regex.Match(value.Trim(),
-                @"^(0[1-9]|1[0-2])\s*/\s*(\d{2})$");
-
-            if (!m.Success)
-            {
-                return false;
-            }
-
-            int month = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
-            int year = 2000 + int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
-
-            var firstOfNextMonth = new DateTime(year, month, 1).AddMonths(1);
-
-            return firstOfNextMonth > DateTime.Now &&
-                   year <= DateTime.Now.Year + 20;
-        }
-
-        // Fake bank: card numbers ending in 0002 are declined (to test the
-        // failed payment flow). Everything else is approved. No real money.
         private static bool SimulateGateway(string digits)
         {
             return !digits.EndsWith("0002");
