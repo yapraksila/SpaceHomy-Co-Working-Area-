@@ -10,14 +10,12 @@ namespace ourwebpage.Controllers
 {
     public class HomeController : Controller
     {
-        // About sayfası için
         public ActionResult AboutPage()
         {
             return View();
         }
 
-        // MainPage sayfası için 
-        public ActionResult MainPage()
+                public ActionResult MainPage()
         {
             var roomService = new RoomService(new ApplicationDbContext());
             ViewBag.FeaturedRooms = roomService.GetFeaturedRooms(6).ToList();
@@ -26,6 +24,11 @@ namespace ourwebpage.Controllers
         }
 
         public ActionResult ContactPage()
+        {
+            return View();
+        }
+
+        public ActionResult HelpUs()
         {
             return View();
         }

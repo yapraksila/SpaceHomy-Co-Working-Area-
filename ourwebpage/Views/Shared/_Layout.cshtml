@@ -59,7 +59,7 @@
         </div>
     </header>
 
-    <!-- Kapsayıcı sınıfları kaldırdık, sayfalar kendi stilleriyle tam oturacak -->
+    
     @RenderBody()
 
     <!-- Shared Footer  -->
@@ -72,7 +72,7 @@
             <h3>About Us</h3>
             <p>Learn more about us.</p>
         </a>
-        <a class="bottom_info_column" href="#">
+        <a class="bottom_info_column" href="@Url.Action("HelpUs", "Home")">
             <h3>Help</h3>
             <p>Check out the frequently asked questions.</p>
         </a>

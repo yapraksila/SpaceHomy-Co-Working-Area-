@@ -47,3 +47,40 @@
         </div>
     </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+<script>
+    window.addEventListener("load", function () {
+
+        // Ortada büyük konfeti patlamasý
+        confetti({
+            particleCount: 200,
+            spread: 120,
+            startVelocity: 60,
+            origin: { x: 0.5, y: 0.6 },
+            gravity: 0.9,
+            ticks: 250,
+            scalar: 1.2
+        });
+
+        // Soldan konfeti
+        setTimeout(function () {
+            confetti({
+                particleCount: 100,
+                angle: 60,
+                spread: 80,
+                origin: { x: 0, y: 0.7 }
+            });
+        }, 300);
+
+        // Saðdan konfeti
+        setTimeout(function () {
+            confetti({
+                particleCount: 100,
+                angle: 120,
+                spread: 80,
+                origin: { x: 1, y: 0.7 }
+            });
+        }, 500);
+    });
+</script>

@@ -2,7 +2,7 @@
 {
     using System;
     using System.Data.Entity.Migrations;
-    
+
     public partial class InitialCoworkingSchema : DbMigration
     {
         public override void Up()
@@ -10,11 +10,11 @@
             CreateTable(
                 "dbo.BookingAmenities",
                 c => new
-                    {
-                        booking_id = c.Int(nullable: false),
-                        amenity_id = c.Int(nullable: false),
-                        Booking_BookingId = c.Int(),
-                    })
+                {
+                    booking_id = c.Int(nullable: false),
+                    amenity_id = c.Int(nullable: false),
+                    Booking_BookingId = c.Int(),
+                })
                 .PrimaryKey(t => new { t.booking_id, t.amenity_id })
                 .ForeignKey("dbo.Booking", t => t.Booking_BookingId)
                 .ForeignKey("dbo.FacilityAmenity", t => t.amenity_id)
@@ -22,34 +22,34 @@
                 .Index(t => t.booking_id)
                 .Index(t => t.amenity_id)
                 .Index(t => t.Booking_BookingId);
-            
+
             CreateTable(
                 "dbo.FacilityAmenity",
                 c => new
-                    {
-                        AmenityId = c.Int(nullable: false, identity: true),
-                        AmenityName = c.String(nullable: false, maxLength: 100),
-                        extra_price = c.Decimal(nullable: false, precision: 10, scale: 2),
-                        Currency = c.String(nullable: false, maxLength: 10),
-                    })
+                {
+                    AmenityId = c.Int(nullable: false, identity: true),
+                    AmenityName = c.String(nullable: false, maxLength: 100),
+                    extra_price = c.Decimal(nullable: false, precision: 10, scale: 2),
+                    Currency = c.String(nullable: false, maxLength: 10),
+                })
                 .PrimaryKey(t => t.AmenityId);
-            
+
             CreateTable(
                 "dbo.Booking",
                 c => new
-                    {
-                        booking_id = c.Int(nullable: false, identity: true),
-                        role_id = c.Int(nullable: false),
-                        facility_id = c.Int(nullable: false),
-                        payment_id = c.Int(nullable: false),
-                        booking_day = c.DateTime(nullable: false),
-                        start_time = c.Time(nullable: false, precision: 7),
-                        end_time = c.Time(nullable: false, precision: 7),
-                        status = c.String(nullable: false, maxLength: 50),
-                        Facility_FacilityId = c.Int(),
-                        Role_RoleId = c.Int(),
-                        FacilityAmenity_AmenityId = c.Int(),
-                    })
+                {
+                    booking_id = c.Int(nullable: false, identity: true),
+                    role_id = c.Int(nullable: false),
+                    facility_id = c.Int(nullable: false),
+                    payment_id = c.Int(nullable: false),
+                    booking_day = c.DateTime(nullable: false),
+                    start_time = c.Time(nullable: false, precision: 7),
+                    end_time = c.Time(nullable: false, precision: 7),
+                    status = c.String(nullable: false, maxLength: 50),
+                    Facility_FacilityId = c.Int(),
+                    Role_RoleId = c.Int(),
+                    FacilityAmenity_AmenityId = c.Int(),
+                })
                 .PrimaryKey(t => t.booking_id)
                 .ForeignKey("dbo.Facility", t => t.Facility_FacilityId)
                 .ForeignKey("dbo.Role", t => t.Role_RoleId)
@@ -63,34 +63,34 @@
                 .Index(t => t.Facility_FacilityId)
                 .Index(t => t.Role_RoleId)
                 .Index(t => t.FacilityAmenity_AmenityId);
-            
+
             CreateTable(
                 "dbo.Facility",
                 c => new
-                    {
-                        FacilityId = c.Int(nullable: false, identity: true),
-                        Name = c.String(nullable: false, maxLength: 100),
-                        Type = c.String(nullable: false, maxLength: 50),
-                        Capacity = c.Int(nullable: false),
-                        price = c.Decimal(nullable: false, precision: 10, scale: 2),
-                        Currency = c.String(nullable: false, maxLength: 10),
-                        Status = c.String(nullable: false, maxLength: 50),
-                    })
+                {
+                    FacilityId = c.Int(nullable: false, identity: true),
+                    Name = c.String(nullable: false, maxLength: 100),
+                    Type = c.String(nullable: false, maxLength: 50),
+                    Capacity = c.Int(nullable: false),
+                    price = c.Decimal(nullable: false, precision: 10, scale: 2),
+                    Currency = c.String(nullable: false, maxLength: 10),
+                    Status = c.String(nullable: false, maxLength: 50),
+                })
                 .PrimaryKey(t => t.FacilityId);
-            
+
             CreateTable(
                 "dbo.Cart_Items",
                 c => new
-                    {
-                        cart_item_id = c.Int(nullable: false, identity: true),
-                        cart_id = c.Int(nullable: false),
-                        facility_id = c.Int(nullable: false),
-                        booking_date = c.DateTime(nullable: false),
-                        start_time = c.Time(nullable: false, precision: 7),
-                        end_time = c.Time(nullable: false, precision: 7),
-                        Facility_FacilityId = c.Int(),
-                        FacilityAmenity_AmenityId = c.Int(),
-                    })
+                {
+                    cart_item_id = c.Int(nullable: false, identity: true),
+                    cart_id = c.Int(nullable: false),
+                    facility_id = c.Int(nullable: false),
+                    booking_date = c.DateTime(nullable: false),
+                    start_time = c.Time(nullable: false, precision: 7),
+                    end_time = c.Time(nullable: false, precision: 7),
+                    Facility_FacilityId = c.Int(),
+                    FacilityAmenity_AmenityId = c.Int(),
+                })
                 .PrimaryKey(t => t.cart_item_id)
                 .ForeignKey("dbo.Cart", t => t.cart_id)
                 .ForeignKey("dbo.Facility", t => t.facility_id)
@@ -100,76 +100,76 @@
                 .Index(t => t.facility_id)
                 .Index(t => t.Facility_FacilityId)
                 .Index(t => t.FacilityAmenity_AmenityId);
-            
+
             CreateTable(
                 "dbo.Cart",
                 c => new
-                    {
-                        CartId = c.Int(nullable: false, identity: true),
-                        RoleId = c.Int(nullable: false),
-                        Role_RoleId = c.Int(),
-                    })
+                {
+                    CartId = c.Int(nullable: false, identity: true),
+                    RoleId = c.Int(nullable: false),
+                    Role_RoleId = c.Int(),
+                })
                 .PrimaryKey(t => t.CartId)
                 .ForeignKey("dbo.Role", t => t.Role_RoleId)
                 .ForeignKey("dbo.Role", t => t.RoleId)
                 .Index(t => t.RoleId)
                 .Index(t => t.Role_RoleId);
-            
+
             CreateTable(
                 "dbo.Role",
                 c => new
-                    {
-                        RoleId = c.Int(nullable: false, identity: true),
-                        Name = c.String(nullable: false, maxLength: 100),
-                        Email = c.String(nullable: false, maxLength: 150),
-                        Password = c.String(nullable: false, maxLength: 255),
-                        RoleName = c.String(nullable: false, maxLength: 50),
-                    })
+                {
+                    RoleId = c.Int(nullable: false, identity: true),
+                    Name = c.String(nullable: false, maxLength: 100),
+                    Email = c.String(nullable: false, maxLength: 150),
+                    Password = c.String(nullable: false, maxLength: 255),
+                    RoleName = c.String(nullable: false, maxLength: 50),
+                })
                 .PrimaryKey(t => t.RoleId);
-            
+
             CreateTable(
                 "dbo.Notification",
                 c => new
-                    {
-                        NotificationId = c.Int(nullable: false, identity: true),
-                        RoleId = c.Int(nullable: false),
-                        Title = c.String(nullable: false, maxLength: 150),
-                        Message = c.String(nullable: false),
-                        Date = c.DateTime(nullable: false),
-                        Time = c.Time(nullable: false, precision: 7),
-                        Status = c.String(nullable: false, maxLength: 50),
-                        Role_RoleId = c.Int(),
-                    })
+                {
+                    NotificationId = c.Int(nullable: false, identity: true),
+                    RoleId = c.Int(nullable: false),
+                    Title = c.String(nullable: false, maxLength: 150),
+                    Message = c.String(nullable: false),
+                    Date = c.DateTime(nullable: false),
+                    Time = c.Time(nullable: false, precision: 7),
+                    Status = c.String(nullable: false, maxLength: 50),
+                    Role_RoleId = c.Int(),
+                })
                 .PrimaryKey(t => t.NotificationId)
                 .ForeignKey("dbo.Role", t => t.RoleId)
                 .ForeignKey("dbo.Role", t => t.Role_RoleId)
                 .Index(t => t.RoleId)
                 .Index(t => t.Role_RoleId);
-            
+
             CreateTable(
                 "dbo.Payment",
                 c => new
-                    {
-                        PaymentId = c.Int(nullable: false, identity: true),
-                        RoleId = c.Int(nullable: false),
-                        amount = c.Decimal(nullable: false, precision: 10, scale: 2),
-                        Currency = c.String(nullable: false, maxLength: 10),
-                        PaymentMethod = c.String(nullable: false, maxLength: 50),
-                        Status = c.String(nullable: false, maxLength: 50),
-                        CreatedAt = c.DateTime(nullable: false),
-                    })
+                {
+                    PaymentId = c.Int(nullable: false, identity: true),
+                    RoleId = c.Int(nullable: false),
+                    amount = c.Decimal(nullable: false, precision: 10, scale: 2),
+                    Currency = c.String(nullable: false, maxLength: 10),
+                    PaymentMethod = c.String(nullable: false, maxLength: 50),
+                    Status = c.String(nullable: false, maxLength: 50),
+                    CreatedAt = c.DateTime(nullable: false),
+                })
                 .PrimaryKey(t => t.PaymentId)
                 .ForeignKey("dbo.Role", t => t.RoleId, cascadeDelete: true)
                 .Index(t => t.RoleId);
-            
+
             CreateTable(
                 "dbo.CartItemAmenities",
                 c => new
-                    {
-                        cart_item_id = c.Int(nullable: false),
-                        amenity_id = c.Int(nullable: false),
-                        CartItem_CartItemId = c.Int(),
-                    })
+                {
+                    cart_item_id = c.Int(nullable: false),
+                    amenity_id = c.Int(nullable: false),
+                    CartItem_CartItemId = c.Int(),
+                })
                 .PrimaryKey(t => new { t.cart_item_id, t.amenity_id })
                 .ForeignKey("dbo.FacilityAmenity", t => t.amenity_id)
                 .ForeignKey("dbo.Cart_Items", t => t.cart_item_id)
@@ -177,49 +177,49 @@
                 .Index(t => t.cart_item_id)
                 .Index(t => t.amenity_id)
                 .Index(t => t.CartItem_CartItemId);
-            
+
             CreateTable(
                 "dbo.FacilityImage",
                 c => new
-                    {
-                        ImageId = c.Int(nullable: false, identity: true),
-                        FacilityId = c.Int(nullable: false),
-                        ImageUrl = c.String(nullable: false, maxLength: 500),
-                    })
+                {
+                    ImageId = c.Int(nullable: false, identity: true),
+                    FacilityId = c.Int(nullable: false),
+                    ImageUrl = c.String(nullable: false, maxLength: 500),
+                })
                 .PrimaryKey(t => t.ImageId)
                 .ForeignKey("dbo.Facility", t => t.FacilityId, cascadeDelete: true)
                 .Index(t => t.FacilityId);
-            
+
             CreateTable(
                 "dbo.OperatingHour",
                 c => new
-                    {
-                        HourId = c.Int(nullable: false, identity: true),
-                        FacilityId = c.Int(nullable: false),
-                        DayOfWeek = c.String(nullable: false, maxLength: 20),
-                        OpenTime = c.Time(precision: 7),
-                        CloseTime = c.Time(precision: 7),
-                        IsClosed = c.Boolean(nullable: false),
-                    })
+                {
+                    HourId = c.Int(nullable: false, identity: true),
+                    FacilityId = c.Int(nullable: false),
+                    DayOfWeek = c.String(nullable: false, maxLength: 20),
+                    OpenTime = c.Time(precision: 7),
+                    CloseTime = c.Time(precision: 7),
+                    IsClosed = c.Boolean(nullable: false),
+                })
                 .PrimaryKey(t => t.HourId)
                 .ForeignKey("dbo.Facility", t => t.FacilityId, cascadeDelete: true)
                 .Index(t => t.FacilityId);
-            
+
             CreateTable(
                 "dbo.FacilityFacilityAmenity",
                 c => new
-                    {
-                        Facility_FacilityId = c.Int(nullable: false),
-                        FacilityAmenity_AmenityId = c.Int(nullable: false),
-                    })
+                {
+                    Facility_FacilityId = c.Int(nullable: false),
+                    FacilityAmenity_AmenityId = c.Int(nullable: false),
+                })
                 .PrimaryKey(t => new { t.Facility_FacilityId, t.FacilityAmenity_AmenityId })
                 .ForeignKey("dbo.Facility", t => t.Facility_FacilityId, cascadeDelete: true)
                 .ForeignKey("dbo.FacilityAmenity", t => t.FacilityAmenity_AmenityId, cascadeDelete: true)
                 .Index(t => t.Facility_FacilityId)
                 .Index(t => t.FacilityAmenity_AmenityId);
-            
+
         }
-        
+
         public override void Down()
         {
             DropForeignKey("dbo.BookingAmenities", "booking_id", "dbo.Booking");

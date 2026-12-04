@@ -1,4 +1,5 @@
-﻿@model ourwebpage.Models.LoginViewModel
+﻿
+@model ourwebpage.Models.LoginViewModel
 @{
     ViewBag.Title = "Login";
     Layout = "~/Views/Shared/_Layout.cshtml";
@@ -6,16 +7,29 @@
 
 <style>
     .auth-page-bg {
-        background-color: #FAF7F0;
+        background-image: url('/Content/Images/log_back.png');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
         min-height: calc(100vh - 80px);
         display: flex;
         align-items: center;
         justify-content: center;
         padding: 40px 16px;
+        position: relative;
     }
 
+        .auth-page-bg::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.20);
+        }
+
     .auth-card {
-        background-color: #F3E39A;
+        position: relative;
+        z-index: 1;
+        background-color: rgba(243, 227, 154, 0.95);
         border: 1.5px solid #7E8354;
         border-radius: 6px;
         padding: 44px 48px;
@@ -132,6 +146,16 @@
             font-weight: 500;
             text-decoration: underline;
         }
+
+    @@media (max-width: 576px) {
+        .auth-card {
+            padding: 32px 24px;
+        }
+
+        .auth-title {
+            font-size: 1.8rem;
+        }
+    }
 </style>
 
 <div class="auth-page-bg">
@@ -170,3 +194,4 @@
         }
     </div>
 </div>
+

@@ -282,6 +282,7 @@
     <Content Include="Views\Payment\Success.cshtml" />
     <Content Include="Views\Payment\Fail.cshtml" />
     <Content Include="Content\payment.css" />
+    <Content Include="Views\Home\HelpUs.cshtml" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>
