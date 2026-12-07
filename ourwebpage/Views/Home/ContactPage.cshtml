@@ -1,4 +1,5 @@
 ﻿
+@model ourwebpage.Models.ContactFormViewModel
 @{
     ViewBag.Title = "ContactPage";
 }
@@ -59,37 +60,26 @@
     <div class="contact_form">
         <h2>Send Us a Message</h2>
 
-        <input type="text" id="contact_name" placeholder="Name">
-        <input type="text" id="contact_email" placeholder="Email">
-        <select id="contact_subject">
-            <option value="">Subject</option>
-            <option>General Question</option>
-            <option>Booking</option>
-            <option>Pricing</option>
-            <option>Other</option>
-        </select>
-        <textarea id="contact_message" placeholder="Your Message"></textarea>
+        @if (TempData["ContactSuccess"] != null)
+        {
+            <p class="form_success" role="status">@TempData["ContactSuccess"]</p>
+        }
 
-        <button id="send_button" onclick="sendForm()">Send Message  →</button>
+        @using (Html.BeginForm("ContactPage", "Home", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(false, "", new { @class = "form_errors" })
+
+            @Html.TextBoxFor(m => m.Name, new { id = "contact_name", placeholder = "Name", required = "required", maxlength = "100" })
+            @Html.TextBoxFor(m => m.Email, new { id = "contact_email", type = "email", placeholder = "Email", required = "required", maxlength = "150" })
+            @Html.DropDownListFor(m => m.Subject, new SelectList(new[] { "General Question", "Booking", "Pricing", "Other" }), "Subject", new { id = "contact_subject", required = "required" })
+            @Html.TextAreaFor(m => m.Message, new { id = "contact_message", placeholder = "Your Message", required = "required", maxlength = "2000" })
+
+            <button type="submit" id="send_button">Send Message  →</button>
+        }
     </div>
 
     <!-- Harita görseli yolu güncellendi -->
     <img class="side_photo" src="@Url.Content("~/Content/map.png")" alt="Map">
 </section>
 
-<script>
-    function sendForm() {
-        var name = document.getElementById("contact_name").value;
-        var email = document.getElementById("contact_email").value;
-        var subject = document.getElementById("contact_subject").value;
-        var message = document.getElementById("contact_message").value;
-
-        if (name == "" || email == "" || subject == "" || message == "") {
-            alert("Please fill in all the fields.");
-        } else if (email.indexOf("@@") == -1) {
-            alert("Please enter a valid email address.");
-        } else {
-            alert("Thank you, " + name + "! We will contact you soon.");
-        }
-    }
-</script>

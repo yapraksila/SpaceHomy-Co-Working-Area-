@@ -42,6 +42,10 @@ namespace ourwebpage.Models
         public int PopularRoomBookings { get; set; }
         public double OverallOccupancyPercent { get; set; }
 
+        // Contact page messages
+        public int UnreadMessageCount { get; set; }
+        public List<ContactMessage> RecentMessages { get; set; } = new List<ContactMessage>();
+
         // Lists
         public List<TodayBookingItem> TodaysBookings { get; set; } = new List<TodayBookingItem>();
         public List<RecentBookingItem> RecentBookings { get; set; } = new List<RecentBookingItem>();

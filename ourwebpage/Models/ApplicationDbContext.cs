@@ -29,6 +29,7 @@ namespace ourwebpage.Models
         public DbSet<CartItemAmenity> CartItemAmenities { get; set; }
         public DbSet<Booking> Bookings { get; set; }
         public DbSet<RoomBlock> RoomBlocks { get; set; }
+        public DbSet<ContactMessage> ContactMessages { get; set; }
         public DbSet<BookingAmenity> BookingAmenities { get; set; }
 
         protected override void OnModelCreating(DbModelBuilder modelBuilder)

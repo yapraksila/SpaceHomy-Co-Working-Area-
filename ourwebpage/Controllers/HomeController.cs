@@ -25,7 +25,33 @@ namespace ourwebpage.Controllers
 
         public ActionResult ContactPage()
         {
-            return View();
+            return View(new ContactFormViewModel());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ContactPage(ContactFormViewModel form)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(form);
+            }
+
+            using (var db = new ApplicationDbContext())
+            {
+                db.ContactMessages.Add(new ContactMessage
+                {
+                    Name = form.Name,
+                    Email = form.Email,
+                    Subject = form.Subject,
+                    Message = form.Message,
+                    CreatedAt = DateTime.Now
+                });
+                db.SaveChanges();
+            }
+
+            TempData["ContactSuccess"] = "Thank you, " + form.Name + "! We will contact you soon.";
+            return RedirectToAction("ContactPage");
         }
 
         public ActionResult HelpUs()

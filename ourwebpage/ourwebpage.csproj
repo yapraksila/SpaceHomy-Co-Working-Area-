@@ -213,6 +213,14 @@
     <Compile Include="Migrations\202612041217122_AddRoomBlocks.Designer.cs">
       <DependentUpon>202612041217122_AddRoomBlocks.cs</DependentUpon>
     </Compile>
+    <Compile Include="Migrations\202612071800000_AddContactMessages.cs" />
+    <Compile Include="Migrations\202612071800000_AddContactMessages.Designer.cs">
+      <DependentUpon>202612071800000_AddContactMessages.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202612071900000_AddContactReplies.cs" />
+    <Compile Include="Migrations\202612071900000_AddContactReplies.Designer.cs">
+      <DependentUpon>202612071900000_AddContactReplies.cs</DependentUpon>
+    </Compile>
     <Compile Include="Migrations\Configuration.cs" />
     <Compile Include="Models\AccountViewModels.cs" />
     <Compile Include="Models\AdminViewModels.cs" />
@@ -228,6 +236,7 @@
     <Compile Include="Models\FacilityImage.cs" />
     <Compile Include="Models\IdentityModels.cs" />
     <Compile Include="Models\MyConstants.cs" />
+    <Compile Include="Models\ContactMessage.cs" />
     <Compile Include="Models\Notification.cs" />
     <Compile Include="Models\OperatingHours.cs" />
     <Compile Include="Models\RoomBlock.cs" />
@@ -237,6 +246,7 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Services\AvailabilityService.cs" />
     <Compile Include="Services\CheckoutService.cs" />
+    <Compile Include="Services\EmailService.cs" />
     <Compile Include="Services\IAvailabilityService.cs" />
     <Compile Include="Services\ICheckoutService.cs" />
     <Compile Include="Services\INotificationService.cs" />
@@ -271,6 +281,7 @@
     <Content Include="Views\Admin\Statistics.cshtml" />
     <Content Include="Views\Admin\EditMember.cshtml" />
     <Content Include="Views\Admin\Dashboard.cshtml" />
+    <Content Include="Views\Admin\Messages.cshtml" />
     <Content Include="Views\Admin\Members.cshtml" />
     <Content Include="Views\Admin\CreateMember.cshtml" />
     <Content Include="Views\Admin\RoomBlocks.cshtml" />
@@ -316,6 +327,12 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Migrations\202612041217122_AddRoomBlocks.resx">
       <DependentUpon>202612041217122_AddRoomBlocks.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202612071800000_AddContactMessages.resx">
+      <DependentUpon>202612071800000_AddContactMessages.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202612071900000_AddContactReplies.resx">
+      <DependentUpon>202612071900000_AddContactReplies.cs</DependentUpon>
     </EmbeddedResource>
   </ItemGroup>
   <PropertyGroup>

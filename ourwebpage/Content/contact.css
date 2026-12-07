@@ -113,6 +113,28 @@
         }
 
 /* middle: form */
+.contact_form form {
+    display: flex;
+    flex-direction: column;
+}
+
+.form_success {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background-color: #E8EDDD;
+}
+
+.form_errors {
+    margin-bottom: 12px;
+    color: #A33A2B;
+    font-size: 14px;
+}
+
+.validation-summary-valid {
+    display: none;
+}
+
 .contact_form {
     width: 495px;
     flex: none;

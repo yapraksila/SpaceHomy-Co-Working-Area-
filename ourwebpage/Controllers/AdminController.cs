@@ -1,13 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data.Entity;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
+using System.Net.Mail;
 using System.Web;
 using System.Web.Mvc;
 using Microsoft.AspNet.Identity;
 using Microsoft.AspNet.Identity.Owin;
 using ourwebpage.Models;
+using ourwebpage.Services;
 using static System.Data.Entity.Infrastructure.Design.Executor;
 using static System.Net.Mime.MediaTypeNames;
 
@@ -73,6 +76,13 @@ namespace ourwebpage.Controllers
             };
             model.TotalUsersCount = model.MemberCount;
 
+            // ---- Contact page messages (full list lives on the Messages page) ----
+            model.UnreadMessageCount = db.ContactMessages.Count(m => !m.IsRead);
+            model.RecentMessages = db.ContactMessages
+                .OrderByDescending(m => m.CreatedAt)
+                .Take(5)
+                .ToList();
+
             // ---- Today's reservations (full list lives on the Reservations page) ----
             var todays = LoadReservationItems(
                 db.Bookings.Where(b => b.BookingDay >= today && b.BookingDay < tomorrow && b.Status != "Cancelled"),
@@ -102,6 +112,80 @@ namespace ourwebpage.Controllers
             model.OverallOccupancyPercent = overallOccupancy;
 
             return View(model);
+        }
+
+        // GET: Admin/Messages
+        public ActionResult Messages()
+        {
+            var messages = db.ContactMessages
+                .OrderByDescending(m => m.CreatedAt)
+                .ToList();
+
+            return View(messages);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult MarkMessageRead(int id)
+        {
+            var message = db.ContactMessages.Find(id);
+            if (message == null)
+            {
+                return HttpNotFound();
+            }
+
+            message.IsRead = true;
+            db.SaveChanges();
+
+            return RedirectToAction("Messages");
+        }
+
+        // ValidateInput(false): a "<" in the reply must not crash the request.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [ValidateInput(false)]
+        public ActionResult ReplyMessage(int id, string reply)
+        {
+            var message = db.ContactMessages.Find(id);
+            if (message == null)
+            {
+                return HttpNotFound();
+            }
+
+            reply = (reply ?? "").Trim();
+            if (reply.Length == 0 || reply.Length > 4000)
+            {
+                TempData["ReplyError"] = "The reply must be between 1 and 4000 characters.";
+                return RedirectToAction("Messages");
+            }
+
+            var body = "Hello " + message.Name + ",\r\n\r\n"
+                + reply + "\r\n\r\n"
+                + "SpaceHomy\r\n\r\n"
+                + "----- Your message -----\r\n"
+                + message.Message;
+
+            try
+            {
+                new EmailService().Send(message.Email, "Re: " + message.Subject, body);
+            }
+            catch (Exception ex) when (ex is SmtpException || ex is FormatException || ex is InvalidOperationException)
+            {
+                Trace.TraceError(ex.ToString());
+                var reason = ex.InnerException != null ? ex.Message + " " + ex.InnerException.Message : ex.Message;
+                TempData["ReplyError"] = "The e-mail could not be sent: " + reason;
+                TempData["ReplyDraftId"] = id;
+                TempData["ReplyDraft"] = reply;
+                return RedirectToAction("Messages");
+            }
+
+            message.ReplyMessage = reply;
+            message.RepliedAt = DateTime.Now;
+            message.IsRead = true;
+            db.SaveChanges();
+
+            TempData["ReplySuccess"] = "Reply sent to " + message.Email + ".";
+            return RedirectToAction("Messages");
         }
 
         private decimal SumPaid(DateTime fromInclusive, DateTime toExclusive)
